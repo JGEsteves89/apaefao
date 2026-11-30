@@ -1,5 +1,5 @@
 {
-  "atualizado": "2026-11-23T13:05:33Z",
+  "atualizado": "2026-11-30T09:52:43Z",
   "fonte": "SIGA / Nortake",
   "semanas": [
     {
@@ -119,6 +119,68 @@
           "prato": "Frango picado com legumes (cenoura, repolho, pimento e cogumelos). Massa penne cozida",
           "vegetariano": "Feijoada de cogumelos (feijão vermelho, repolho, cenoura, pimento e cogumelos). Massa penne cozida",
           "horticolas": "Salada de alface e tomate",
+          "sobremesa": "Fruta da época",
+          "proteina": "carne",
+          "sem_aulas": false,
+          "nota": ""
+        }
+      ]
+    },
+    {
+      "inicio": "2026-11-30",
+      "fim": "2026-12-04",
+      "pdf": "",
+      "dias": [
+        {
+          "data": "2026-11-30",
+          "sopa": "Creme de ervilhas e cenoura",
+          "prato": "Salada de cavala e grão-de-bico cozido com massa espiral estufada com cenoura e feijão verde",
+          "vegetariano": "Salada de grão-de-bico cozido com massa espiral estufada com cenoura e feijão verde",
+          "horticolas": "Brócolos, cenoura e repolho salteados",
+          "sobremesa": "Gelatina",
+          "proteina": "peixe",
+          "sem_aulas": false,
+          "nota": ""
+        },
+        {
+          "data": "2026-12-01",
+          "sopa": "",
+          "prato": "",
+          "vegetariano": "",
+          "horticolas": "",
+          "sobremesa": "",
+          "proteina": "",
+          "sem_aulas": true,
+          "nota": "Feriado"
+        },
+        {
+          "data": "2026-12-02",
+          "sopa": "Sopa de cenoura e feijão vermelho",
+          "prato": "Bolonhesa de novilho estufado em tomate, cenoura e repolho. Massa esparguete cozida",
+          "vegetariano": "Bolonhesa de soja estufada em tomate, cenoura e repolho. Massa esparguete cozida",
+          "horticolas": "Couve-flor, feijão verde e cenoura salteados",
+          "sobremesa": "Fruta da época",
+          "proteina": "carne",
+          "sem_aulas": false,
+          "nota": ""
+        },
+        {
+          "data": "2026-12-03",
+          "sopa": "Creme de repolho e brócolos",
+          "prato": "Paloco à Brás (paloco salteado com cebola, batata frita, salsa e açafrão da Índia)",
+          "vegetariano": "Lentilhas à brás (lentilhas salteadas com cebola, batata frita, salsa e açafrão da Índia)",
+          "horticolas": "Salada de alface e tomate",
+          "sobremesa": "Fruta da época",
+          "proteina": "peixe",
+          "sem_aulas": false,
+          "nota": ""
+        },
+        {
+          "data": "2026-12-04",
+          "sopa": "Sopa de couve-flor e cenoura",
+          "prato": "Coxas de frango assadas. Arroz com cenoura, alho francês e pimento",
+          "vegetariano": "Almondegas de feijão preto no forno. Arroz com cenoura, alho francês e pimento",
+          "horticolas": "Salada de alface",
           "sobremesa": "Fruta da época",
           "proteina": "carne",
           "sem_aulas": false,
