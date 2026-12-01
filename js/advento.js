@@ -722,13 +722,14 @@ function preferidos() {
 }
 // Os desenhos que este telemóvel enviou aparecem logo, até a Sheet os devolver (no máximo 1 dia).
 // Os desenhos que este telemóvel enviou: aparecem logo (até a Sheet os devolver) e ficam marcados como "meus".
-function juntarMeus(lista) {
+function juntarMeus(lista, fresco) {
   const igual = (a, b) => a.dia === b.dia && a.nome === b.nome && JSON.stringify(a.cores) === JSON.stringify(b.cores) && (a.tracos || "") === (b.tracos || "");
   const ids = new Set(ler(CHAVE_MEUS_IDS, []));
   const locais = ler(CHAVE_MEUS, []).filter(m => {
     const ja = lista.find(p => igual(p, m) && !ids.has(p.id));
     if (ja) { ids.add(ja.id); if (vistos[m.id] != null) { vistos[ja.id] = vistos[m.id]; gravar(CHAVE_VISTOS, vistos); } return false; }
-    return Date.now() - m.t < 864e5;
+    // Com a resposta nova da Sheet: se o desenho não veio (foi apagado ou escondido), sai daqui também passados 10 minutos.
+    return Date.now() - m.t < (fresco ? 6e5 : 864e5);
   });
   gravar(CHAVE_MEUS, locais); gravar(CHAVE_MEUS_IDS, [...ids]);
   // O meu coração nos meus desenhos (24/11): dá-se 1 vez, sozinho, quando o desenho chega da Sheet.
@@ -747,10 +748,10 @@ function juntarMeus(lista) {
 function ordenar(lista) {
   return lista.slice().sort(ordem);
 }
-function mostrarMural(d) {
+function mostrarMural(d, fresco) {
   ultimoMural = d;
   const lista = (d && Array.isArray(d.pinturas) ? d.pinturas : []).filter(p => p && p.id && p.dia >= 1 && p.dia <= N_DIAS && Array.isArray(p.cores));
-  mural = ordenar(MODO_TESTE || P.has("mural-teste") ? lista : juntarMeus(lista));
+  mural = ordenar(MODO_TESTE || P.has("mural-teste") ? lista : juntarMeus(lista, fresco));
   preferidos(); chips(); grelha();
 }
 // Como o resto do site: mostra logo a cópia guardada e atualiza quando a Sheet responder (só se mudou).
@@ -764,7 +765,8 @@ function carregarMural() {
     .then(d => {
       if (!d || !Array.isArray(d.pinturas)) return;
       gravar(CHAVE_MURAL, d);
-      if (JSON.stringify(d) !== visto) { visto = JSON.stringify(d); mostrarMural(d); }
+      visto = JSON.stringify(d);
+      mostrarMural(d, true);   // sempre: assim saem também os "meus" que a Sheet já não tem
     }).catch(() => {});
 }
 
