@@ -64,6 +64,15 @@ nav a { text-decoration: none; font-weight: 700; color: var(--suave); }
 nav a:hover, nav a[aria-current] { color: var(--tinta); }
 
 /* Capa */
+/* Destaque do Advento (início): grande, no topo, com imagem */
+.advento-destaque { display: block; position: relative; margin: 20px 0 0; border-radius: var(--raio); border: 3px solid var(--tinta); overflow: hidden; text-decoration: none; color: #fff; box-shadow: 5px 5px 0 var(--tinta); background: #14213d; }
+.advento-destaque img { width: 100%; height: auto; display: block; aspect-ratio: 1200 / 630; object-fit: cover; }
+.advento-texto { position: absolute; left: 0; right: 0; bottom: 0; padding: 60px 20px 18px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; background: linear-gradient(to top, rgba(20,20,40,.92) 30%, rgba(20,20,40,0)); }
+.advento-titulo { font-family: "Fredoka", inherit; font-size: clamp(26px, 6vw, 46px); font-weight: 700; line-height: 1.1; }
+.advento-sub { font-size: clamp(15px, 3.4vw, 20px); max-width: 560px; }
+.advento-destaque .botao { margin-top: 4px; }
+@media (max-width: 560px) { .advento-destaque img { aspect-ratio: 4 / 3; } }
+
 .capa { margin: 20px 0 0; }
 .capa img { width: 100%; height: auto; border-radius: var(--raio); border: 3px solid var(--tinta); aspect-ratio: 1726 / 657; object-fit: cover; }
 
