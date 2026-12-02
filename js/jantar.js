@@ -3,11 +3,11 @@
 const JANTAR_FECHA = new Date("2026-12-07T00:00:00Z"); // fecha no fim de domingo 6/12 (Lisboa = UTC+0 em dezembro)
 const PRECO_ADULTO = 15, PRECO_CRIANCA = 5;
 // Registo da equipa: apaefao.pt/jantar.html?equipa=1 = formulário só para contar (equipa APAEF, funcionários da escola, convidados): nome + prato por pessoa, sem preços. Uma linha por pessoa na folha "jantar" (tipo = equipa).
-// Convidados: apaefao.pt/jantar.html?convidados=1 = igual, mas para convidados (podem levar 1 pessoa). 2/12/2026.
+// Convidados: apaefao.pt/jantar.html?convidados=1 = igual, mas para convidados (só o próprio, sem acompanhante). 2/12/2026.
 const CONVIDADOS = /(^|[?&])(convidados?)(=|&|$)/.test(location.search);
 const EQUIPA = CONVIDADOS || /(^|[?&])(equipa|ajudantes|trabalhadores)(=|&|$)/.test(location.search);
 const MODO = CONVIDADOS
-  ? { titulo: "Registo dos convidados", intro: "Para os <b>convidados</b> da APAEF. Diz o teu nome e o prato. Se levas alguém, junta essa pessoa. <b>Não há nada a pagar.</b>", grupo: "convidado", grupoExtra: "acompanhante de convidado", botao: "+ Levo um convidado", nomeExtra: "Nome de quem vai contigo", max: 1 }
+  ? { titulo: "Registo dos convidados", intro: "Para os <b>convidados</b> da APAEF. Diz o teu nome e o prato. <b>Não há nada a pagar.</b>", grupo: "convidado", grupoExtra: "acompanhante de convidado", botao: "+ Levo um convidado", nomeExtra: "Nome de quem vai contigo", max: 0 }   // max 0 = o convidado regista-se só a si (pedido da Daniela e do Jose, 2/12/2026)
   : { titulo: "Registo de quem trabalha", intro: "Para quem vai <b>trabalhar no jantar</b>. Serve só para contarmos as pessoas e os pratos. Podes registar outros trabalhadores aqui também. <b>Não há nada a pagar.</b>", grupo: "trabalhador", grupoExtra: "trabalhador", botao: "+ Junta outro trabalhador", nomeExtra: "Nome do trabalhador", max: 9 };
 
 // Envia ao Apps Script e lê a resposta: o servidor recusa se já não há lugares ("esgotado") ou se passou o prazo ("fechado").
@@ -200,6 +200,7 @@ function erroJantar(r, f, caixaErro) {
     const mais = document.getElementById("mais-pessoa");
     mais.textContent = MODO.botao;
     const verMais = () => { mais.hidden = caixa.children.length >= MODO.max; };
+    verMais();
     mais.addEventListener("click", () => {
       if (caixa.children.length >= MODO.max) return;
       n++;
