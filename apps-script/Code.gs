@@ -22,6 +22,8 @@ function doPost(e) {
   if (dados.evento === "perdido_novo") return seguroPerdido(novoPerdido, dados);
   if (dados.evento === "perdido_resposta") return seguroPerdido(responderPerdido, dados);
   if (dados.evento === "perdido_escola") return seguroPerdido(escolaTemPerdido, dados);
+  if (dados.evento === "tarefas") return seguroPerdido(listaTarefas, dados);
+  if (dados.evento === "tarefa") return seguroPerdido(mudarTarefa, dados);
   limparCache();
   if (dados.evento === "votacao") return guardarVoto(dados);
   if (dados.evento === "responsavel") return guardarResponsavel(dados);
@@ -81,12 +83,12 @@ function resumoJantar() {
     ["Pessoas sentadas (adultos + crianças que pagam)", sentados],
     ["   Adultos", t.adultos], ["   Crianças", t.criancas],
     ["Bebés (ao colo, grátis)", t.bebes],
-    ["Pessoas da equipa a ajudar (não pagam)", t.ajudantes],
-    ["TOTAL de pessoas no jantar (sentadas + bebés + equipa)", sentados + t.bebes + t.ajudantes],
+    ["   Destes adultos, da equipa a trabalhar (não pagam)", t.ajudantes],
+    ["TOTAL de pessoas no jantar (sentadas + bebés)", sentados + t.bebes],
     ["Pratos de carne (pá de porco assada)", t.carne], ["Pratos de peixe (bacalhau com natas)", t.peixe],
-    ["TOTAL de pratos (inclui a equipa)", t.carne + t.peixe],
+    ["TOTAL de pratos", t.carne + t.peixe],
     ["Dinheiro a receber (€)", t.total],
-    ["Descontado à equipa (€)", t.desconto]
+    ["Já descontado à equipa no dinheiro a receber (€)", t.desconto]
   ];
   const r = livro.getSheetByName("jantar_resumo") || livro.insertSheet("jantar_resumo");
   r.clear();
@@ -112,7 +114,7 @@ function guardarFormulario(dados) {
     if (dados.evento === "jantar") { try { resumoJantar(); } catch (e) { Logger.log("resumo jantar: " + e); } }
   }
   const assunto = dados.evento === "socio" ? "Nova ficha de sócio: " + valores[0] + " (" + valores[1] + ")"
-    : dados.evento === "jantar" ? (dados.tipo === "equipa" ? "EQUIPA jantar de Natal (" + (parseInt(dados.ajudantes, 10) || 0) + " a ajudar): " : "Reserva jantar de Natal: ") + valores[0] + " (" + valores[10] + " €)" + (valores[8] ? " — ALERGIAS/VEGETARIANO: " + valores[8] : "") + (valores[13] ? " — " + valores[13] : "")
+    : dados.evento === "jantar" ? (dados.tipo === "equipa" ? "EQUIPA jantar de Natal (" + (parseInt(dados.ajudantes, 10) || 0) + " a trabalhar, já descontados): " : "Reserva jantar de Natal: ") + valores[0] + " (" + valores[10] + " €)" + (valores[8] ? " — ALERGIAS/VEGETARIANO: " + valores[8] : "") + (valores[13] ? " — " + valores[13] : "")
     : dados.evento === "donativo" ? "Nova oferta: " + valores[9] + " — " + valores[1]
     : "Nova sugestão: " + valores[0];
   let texto = f.campos.map((c, i) => c + ": " + valores[i]).join("\n");
@@ -951,7 +953,7 @@ const NOTAS = {
     alergias: "Texto livre: alergias ou vegetarianos. Ler e, se preciso, ligar.",
     pagamento: "Transferência ou envelope ao professor.", total: "Total a pagar (€).",
     rgpd: "Aceitou a política de dados.", pago: "A tesoureira marca quando o dinheiro chega.", notas: "Notas (automático: ACIMA DO LIMITE).",
-    tipo: "sentado = reserva normal; equipa = ajudantes (não pagam).", ajudantes: "N.º de pessoas da equipa que vão ajudar (só no registo da equipa).",
+    tipo: "sentado = reserva normal; equipa = reserva com adultos da equipa a trabalhar (lugares não pagos).", ajudantes: "N.º de adultos da equipa a trabalhar (já contados em adultos; só em tipo equipa).",
     desconto: "€ que a equipa deixa de pagar (comida a preço de adulto)."
   },
   sugestoes: {
@@ -1850,4 +1852,66 @@ function limparPerdidos() {
 // Erros dos perdidos voltam ao site como {ok:false, erro:"servidor"} (em vez de uma página de erro).
 function seguroPerdido(fn, dados) {
   try { return fn(dados); } catch (err) { Logger.log(fn.name + ": " + err); return json({ ok: false, erro: "servidor", detalhe: String(err).slice(0, 200) }); }
+}
+
+// ---------- Tarefas da equipa (tarefas.html, 2/12/2026) ----------
+// Página interna: só com a chave dos perdidos (aba "config", perdidos_chave). Tudo por POST (a chave não vai no URL).
+// Aba "tarefas": id, ordem, grupo, quando (JÁ / SEM / DIA / DEPOIS), texto, quem, feito. Cria-se sozinha.
+const TAREFAS_CAMPOS = ["id", "ordem", "grupo", "quando", "texto", "quem", "feito"];
+function abaTarefas() {
+  const livro = SpreadsheetApp.getActiveSpreadsheet();
+  let aba = livro.getSheetByName("tarefas");
+  if (!aba) { aba = livro.insertSheet("tarefas"); aba.appendRow(TAREFAS_CAMPOS); }
+  return aba;
+}
+function lerTarefas(aba) {
+  const v = aba.getDataRange().getValues(), cab = v[0].map(c => String(c).trim());
+  return v.slice(1).map((l, i) => { const o = { _l: i + 2 }; cab.forEach((c, j) => { o[c] = l[j]; }); return o; })
+    .filter(o => String(o.id || "").trim() !== "");
+}
+const feitoTarefa = v => v === true || String(v).trim().toLowerCase() === "true";
+function listaTarefas(d) {
+  if (!chavePerdidosOk(d.chave)) return json({ ok: false, erro: "chave" });
+  const lista = lerTarefas(abaTarefas()).map(o => ({
+    id: String(o.id), ordem: Number(o.ordem) || 0, grupo: String(o.grupo || ""), quando: String(o.quando || ""),
+    texto: String(o.texto || ""), quem: String(o.quem || ""), feito: feitoTarefa(o.feito)
+  })).sort((a, b) => a.ordem - b.ordem);
+  return json({ ok: true, lista });
+}
+// op: nova (texto, grupo, quando, quem) · mudar (id + campos) · apagar (id) · trocar (a, b: troca a ordem)
+function mudarTarefa(d) {
+  if (!chavePerdidosOk(d.chave)) return json({ ok: false, erro: "chave" });
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const aba = abaTarefas();
+    const cab = aba.getRange(1, 1, 1, aba.getLastColumn()).getValues()[0].map(c => String(c).trim());
+    const col = c => cab.indexOf(c) + 1;
+    const lista = lerTarefas(aba);
+    const achar = id => lista.find(o => String(o.id) === String(id));
+    const max = { texto: 300, grupo: 50, quando: 10, quem: 60 };
+    if (d.op === "nova") {
+      const o = { id: Utilities.getUuid().slice(0, 8), ordem: lista.reduce((m, x) => Math.max(m, Number(x.ordem) || 0), 0) + 1, feito: false };
+      Object.keys(max).forEach(c => { o[c] = semFormula(limpar(d[c], max[c])); });
+      if (!o.texto) return json({ ok: false, erro: "texto" });
+      aba.appendRow(cab.map(c => (c in o ? o[c] : "")));
+      return json({ ok: true, id: o.id, ordem: o.ordem });
+    }
+    if (d.op === "trocar") {
+      const a = achar(d.a), b = achar(d.b);
+      if (!a || !b) return json({ ok: false, erro: "id" });
+      aba.getRange(a._l, col("ordem")).setValue(b.ordem);
+      aba.getRange(b._l, col("ordem")).setValue(a.ordem);
+      return json({ ok: true });
+    }
+    const t = achar(d.id);
+    if (!t) return json({ ok: false, erro: "id" });
+    if (d.op === "apagar") { aba.deleteRow(t._l); return json({ ok: true }); }
+    if (d.op === "mudar") {
+      Object.keys(max).forEach(c => { if (c in d) aba.getRange(t._l, col(c)).setValue(semFormula(limpar(d[c], max[c]))); });
+      if ("feito" in d) aba.getRange(t._l, col("feito")).setValue(!!d.feito);
+      return json({ ok: true });
+    }
+    return json({ ok: false, erro: "op" });
+  } finally { lock.releaseLock(); }
 }

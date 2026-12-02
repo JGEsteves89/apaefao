@@ -2,7 +2,7 @@
 // Para fechar as reservas mais cedo: mudar JANTAR_FECHA para a data de hoje. O limite de lugares está no Code.gs (JANTAR_LIMITE).
 const JANTAR_FECHA = new Date("2026-12-10T00:00:00Z"); // fecha no fim de quarta 9/12 (Lisboa = UTC+0 em dezembro)
 const PRECO_ADULTO = 15, PRECO_CRIANCA = 5;
-// Registo da equipa (ajudantes): apaefao.pt/jantar.html?equipa=1  (não paga; fica na folha "jantar" com tipo = equipa).
+// Reserva da equipa: apaefao.pt/jantar.html?equipa=1 = o mesmo formulário + "adultos da equipa a trabalhar" (esses lugares não se pagam; desconto no total; tipo = equipa na folha "jantar").
 const EQUIPA = /(^|[?&])(equipa|ajudantes|trabalhadores)(=|&|$)/.test(location.search);
 
 (function () {
@@ -17,15 +17,10 @@ const EQUIPA = /(^|[?&])(equipa|ajudantes|trabalhadores)(=|&|$)/.test(location.s
   const avisoPratos = document.getElementById("pratos-aviso");
 
   if (EQUIPA) {
-    document.getElementById("reserva-titulo").textContent = "Registo da equipa";
+    document.getElementById("reserva-titulo").textContent = "Reserva da equipa";
     document.getElementById("equipa-intro").hidden = false;
-    form.querySelectorAll(".so-normal").forEach(x => { x.hidden = true; });
     form.querySelectorAll(".so-equipa").forEach(x => { x.hidden = false; });
-    form.querySelectorAll('input[name="pagamento"]').forEach(x => { x.required = false; });
-    form.querySelector(".pessoas legend").textContent = "Quantas pessoas vão ajudar?";
-    form.querySelector("button[type=submit]").textContent = "Registar equipa";
-    document.querySelector(".total-jantar").innerHTML = "Total a pagar: <b id=\"total\">0 €</b> <small>(a equipa não paga)</small>";
-    document.title = "Registo da equipa · Jantar de Natal · APAEF Fão";
+    document.title = "Reserva da equipa · Jantar de Natal · APAEF Fão";
   }
 
   if (new Date() >= JANTAR_FECHA) {
@@ -57,9 +52,9 @@ const EQUIPA = /(^|[?&])(equipa|ajudantes|trabalhadores)(=|&|$)/.test(location.s
     c.querySelector(".menos").addEventListener("click", () => mudar(-1));
     c.querySelector(".mais").addEventListener("click", () => mudar(1));
   });
-  const valor = () => EQUIPA ? 0 : conta.adultos * PRECO_ADULTO + conta.criancas * PRECO_CRIANCA;
-  const desconto = () => EQUIPA ? conta.ajudantes * PRECO_ADULTO : 0; // o que a equipa deixa de pagar (comida a preço de adulto)
-  const lugares = () => EQUIPA ? conta.ajudantes : conta.adultos + conta.criancas; // os bebés vão ao colo
+  const desconto = () => EQUIPA ? Math.min(conta.ajudantes, conta.adultos) * PRECO_ADULTO : 0; // lugares da equipa: não se pagam (preço de adulto)
+  const valor = () => conta.adultos * PRECO_ADULTO + conta.criancas * PRECO_CRIANCA - desconto();
+  const lugares = () => conta.adultos + conta.criancas; // os bebés vão ao colo; a equipa também ocupa lugar
   const pratos = () => conta.carne + conta.peixe;
 
   // Lugares: limite menos os já reservados (Apps Script ?acao=jantar, conta a folha "jantar").
@@ -82,7 +77,7 @@ const EQUIPA = /(^|[?&])(equipa|ajudantes|trabalhadores)(=|&|$)/.test(location.s
       }
     } catch (e) { /* sem ligação: o formulário continua a funcionar */ }
   }
-  if (!form.hidden && !MODO_TESTE && !EQUIPA) verLugares();   // a equipa não ocupa lugares sentados
+  if (!form.hidden && !MODO_TESTE) verLugares();
 
   // Alergénios: tocar num ícone mostra e esconde o nome (funciona no telemóvel).
   form.querySelectorAll(".alergenos-botao").forEach(b => b.addEventListener("click", () => {
@@ -98,10 +93,12 @@ const EQUIPA = /(^|[?&])(equipa|ajudantes|trabalhadores)(=|&|$)/.test(location.s
   function atualizar() {
     const v = valor() + " €";
     document.getElementById("total").textContent = v;
+    document.getElementById("total-desconto").textContent = desconto() ? "(desconto da equipa: −" + desconto() + " €)" : "";
+    form.querySelectorAll('input[name="pagamento"]').forEach(x => { x.required = valor() > 0; });
     form.querySelectorAll(".pagar-info .valor").forEach(b => { b.textContent = v; });
     const falta = lugares() - pratos();
     avisoPratos.textContent = !lugares() ? "" : falta > 0 ? "Falta escolher " + falta + (falta === 1 ? " prato." : " pratos.")
-      : falta < 0 ? "Há " + (-falta) + " prato(s) a mais: são " + lugares() + (EQUIPA ? " pessoas da equipa." : " pessoas (adultos + crianças).") : "Pratos certos.";
+      : falta < 0 ? "Há " + (-falta) + " prato(s) a mais: são " + lugares() + " pessoas (adultos + crianças)." : "Pratos certos.";
     const quem = form.nome.value.trim() || "O teu nome";
     ref.textContent = "JANTAR " + quem;
     mail.href = "mailto:apaefao@gmail.com?subject=" + encodeURIComponent("Comprovativo jantar de Natal " + quem);
@@ -118,14 +115,18 @@ const EQUIPA = /(^|[?&])(equipa|ajudantes|trabalhadores)(=|&|$)/.test(location.s
     e.preventDefault();
     erro.textContent = "";
     if (!lugares()) {
-      erro.textContent = EQUIPA ? "Diz quantas pessoas vão ajudar (pelo menos 1)." : "Escolhe pelo menos 1 adulto ou 1 criança.";
+      erro.textContent = "Escolhe pelo menos 1 adulto ou 1 criança.";
       return;
     }
     if (pratos() !== lugares()) {
-      erro.textContent = "O número de pratos (carne + peixe) tem de ser igual ao de " + (EQUIPA ? "pessoas da equipa (" : "adultos + crianças (") + lugares() + ").";
+      erro.textContent = "O número de pratos (carne + peixe) tem de ser igual ao de adultos + crianças (" + lugares() + ").";
       return;
     }
-    if (!EQUIPA && livres !== null && lugares() > livres) {
+    if (EQUIPA && conta.ajudantes > conta.adultos) {
+      erro.textContent = "Os adultos da equipa têm de estar contados nos adultos (" + conta.adultos + ").";
+      return;
+    }
+    if (livres !== null && lugares() > livres) {
       erro.textContent = "Só há " + livres + " lugares livres. Tira algumas pessoas, por favor.";
       return;
     }
@@ -143,7 +144,7 @@ const EQUIPA = /(^|[?&])(equipa|ajudantes|trabalhadores)(=|&|$)/.test(location.s
     dados.tipo = EQUIPA ? "equipa" : "sentado";
     dados.ajudantes = EQUIPA ? conta.ajudantes : 0;
     dados.desconto = desconto();
-    if (EQUIPA) dados.pagamento = "equipa (não paga)";
+    if (valor() === 0) dados.pagamento = "nada a pagar (equipa)";
 
     const botao = form.querySelector("button[type=submit]");
     botao.disabled = true; botao.textContent = "A enviar…";
@@ -155,15 +156,15 @@ const EQUIPA = /(^|[?&])(equipa|ajudantes|trabalhadores)(=|&|$)/.test(location.s
       return;
     }
     document.getElementById("total-ok").textContent = valor() + " €";
-    document.getElementById("ok-normal").hidden = EQUIPA;
-    document.getElementById("ok-equipa").hidden = !EQUIPA;
-    // O mesmo bloco de pagamento fica visível depois de enviar (a equipa não paga).
-    const info = EQUIPA ? null : form.querySelector('.pagar-info[data-para="' + form.pagamento.value + '"]');
+    document.getElementById("ok-normal").hidden = valor() === 0;
+    document.getElementById("ok-equipa").hidden = valor() !== 0;
+    // O mesmo bloco de pagamento fica visível depois de enviar (se não há nada a pagar, não há bloco).
+    const info = valor() === 0 ? null : form.querySelector('.pagar-info[data-para="' + form.pagamento.value + '"]');
     if (info) ok.after(info);
     form.hidden = true;
     ok.hidden = false;
     ok.focus();
     confetti();
-    if (!MODO_TESTE && !EQUIPA) setTimeout(verLugares, 3000);
+    if (!MODO_TESTE) setTimeout(verLugares, 3000);
   });
 })();
