@@ -917,7 +917,7 @@ const NOTAS = {
     timestamp: "Quando a reserva foi enviada (automático).", nome: "Quem reservou.", telefone: "Telefone (privado).",
     alunos: "Aluno(s) e sala/turma. Ex.: Maria (3.º A); João (Pré-escolar Sala B)",
     adultos: "N.º de adultos (15 €).", criancas: "N.º de crianças 3–12 anos (5 €).", bebes: "N.º de bebés até 2 anos (grátis, não contam para os lugares).",
-    carne: "Pratos de carne (arroz de pato).", peixe: "Pratos de peixe (bacalhau com natas).",
+    carne: "Pratos de carne (pá de porco assada).", peixe: "Pratos de peixe (bacalhau com natas).",
     alergias: "Texto livre: alergias ou vegetarianos. Ler e, se preciso, ligar.",
     pagamento: "Transferência ou envelope ao professor.", total: "Total a pagar (€).",
     rgpd: "Aceitou a política de dados.", pago: "A tesoureira marca quando o dinheiro chega.", notas: "Notas (automático: ACIMA DO LIMITE)."
