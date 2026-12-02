@@ -117,7 +117,7 @@
 
     <section id="reserva">
       <h2 id="reserva-titulo">Reserva</h2>
-      <p id="equipa-intro" class="intro" hidden><b>Reserva da equipa.</b> É a reserva normal: põe todos os adultos, crianças e bebés da família. Depois diz quantos adultos vão trabalhar no jantar. Esses lugares não se pagam, o desconto é feito no total.</p>
+      <p id="equipa-intro" class="intro" hidden><b>Reserva da equipa.</b> É a reserva normal, com uma linha a mais. Adultos sentados pagam 15 €. Adultos da equipa a trabalhar pagam 0 €. São duas linhas separadas: põe cada pessoa só numa delas.</p>
       <div class="lugares" hidden>
         <p><b class="lugares-livres"></b> de <b class="lugares-limite">200</b> lugares ainda livres</p>
         <div class="lugares-barra" aria-hidden="true"><span></span></div>
@@ -159,10 +159,10 @@
 
         <fieldset class="pessoas">
           <legend>Quantas pessoas?</legend>
-          <div class="pessoa so-normal"><span><b>Adultos</b> 15 €</span><span class="conta-pessoas"><button type="button" class="menos" aria-label="Menos">−</button><output data-campo="adultos">0</output><button type="button" class="mais" aria-label="Mais">+</button></span></div>
+          <div class="pessoa so-normal"><span><b class="rotulo-adultos">Adultos</b> 15 €</span><span class="conta-pessoas"><button type="button" class="menos" aria-label="Menos">−</button><output data-campo="adultos">0</output><button type="button" class="mais" aria-label="Mais">+</button></span></div>
+          <div class="pessoa so-equipa" hidden><span><b>Adultos da equipa a trabalhar</b> 0 € <small>(não contam nos adultos acima)</small></span><span class="conta-pessoas"><button type="button" class="menos" aria-label="Menos">−</button><output data-campo="ajudantes">0</output><button type="button" class="mais" aria-label="Mais">+</button></span></div>
           <div class="pessoa so-normal"><span><b>Crianças</b> 5 € <small>(3 a 12 anos)</small></span><span class="conta-pessoas"><button type="button" class="menos" aria-label="Menos">−</button><output data-campo="criancas">0</output><button type="button" class="mais" aria-label="Mais">+</button></span></div>
           <div class="pessoa so-normal"><span><b>Bebés</b> grátis <small>(até 2 anos)</small></span><span class="conta-pessoas"><button type="button" class="menos" aria-label="Menos">−</button><output data-campo="bebes">0</output><button type="button" class="mais" aria-label="Mais">+</button></span></div>
-          <div class="pessoa so-equipa" hidden><span><b>Adultos da equipa a trabalhar</b> grátis <small>(já contados nos adultos acima)</small></span><span class="conta-pessoas"><button type="button" class="menos" aria-label="Menos">−</button><output data-campo="ajudantes">0</output><button type="button" class="mais" aria-label="Mais">+</button></span></div>
         </fieldset>
 
         <fieldset class="pessoas">
@@ -210,7 +210,7 @@
         <span class="lumi-gorro"><img class="mascote mascote-salta" src="img/mascote/salta.webp" alt="A Lumi, a flor da APAEF, a saltar com um gorro de Pai Natal" width="420" height="517" loading="lazy"><svg class="gorro" viewBox="0 0 200 150" aria-hidden="true"><path d="M20 120 C25 40 90 5 150 20 C165 24 172 40 168 52 C150 40 120 45 108 70 C100 88 100 105 100 120 Z" fill="#d62828"/><path d="M12 112 Q100 94 188 118 Q190 140 176 142 Q100 124 22 142 Q8 138 12 112Z" fill="#fff"/><circle cx="160" cy="30" r="17" fill="#fff"/></svg></span>
         <h3>Obrigado!</h3>
         <p id="ok-normal">A reserva chegou. O lugar fica garantido quando pagares <b id="total-ok"></b>.</p>
-        <p id="ok-equipa" hidden>A reserva chegou. Com o desconto da equipa, não há nada a pagar. Obrigado por ajudares!</p>
+        <p id="ok-equipa" hidden>A reserva chegou. Não há nada a pagar. Obrigado por ajudares!</p>
         <p id="lembrete-ok"></p>
       </div>
     </section>

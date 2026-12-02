@@ -2,7 +2,7 @@
 // Para fechar as reservas mais cedo: mudar JANTAR_FECHA para a data de hoje. O limite de lugares está no Code.gs (JANTAR_LIMITE).
 const JANTAR_FECHA = new Date("2026-12-10T00:00:00Z"); // fecha no fim de quarta 9/12 (Lisboa = UTC+0 em dezembro)
 const PRECO_ADULTO = 15, PRECO_CRIANCA = 5;
-// Reserva da equipa: apaefao.pt/jantar.html?equipa=1 = o mesmo formulário + "adultos da equipa a trabalhar" (esses lugares não se pagam; desconto no total; tipo = equipa na folha "jantar").
+// Reserva da equipa: apaefao.pt/jantar.html?equipa=1 = o mesmo formulário + linha separada "adultos da equipa a trabalhar" (0 €, não contam nos adultos sentados; tipo = equipa na folha "jantar").
 const EQUIPA = /(^|[?&])(equipa|ajudantes|trabalhadores)(=|&|$)/.test(location.search);
 
 (function () {
@@ -20,6 +20,7 @@ const EQUIPA = /(^|[?&])(equipa|ajudantes|trabalhadores)(=|&|$)/.test(location.s
     document.getElementById("reserva-titulo").textContent = "Reserva da equipa";
     document.getElementById("equipa-intro").hidden = false;
     form.querySelectorAll(".so-equipa").forEach(x => { x.hidden = false; });
+    form.querySelector(".rotulo-adultos").textContent = "Adultos sentados";
     document.title = "Reserva da equipa · Jantar de Natal · APAEF Fão";
   }
 
@@ -52,9 +53,10 @@ const EQUIPA = /(^|[?&])(equipa|ajudantes|trabalhadores)(=|&|$)/.test(location.s
     c.querySelector(".menos").addEventListener("click", () => mudar(-1));
     c.querySelector(".mais").addEventListener("click", () => mudar(1));
   });
-  const desconto = () => EQUIPA ? Math.min(conta.ajudantes, conta.adultos) * PRECO_ADULTO : 0; // lugares da equipa: não se pagam (preço de adulto)
-  const valor = () => conta.adultos * PRECO_ADULTO + conta.criancas * PRECO_CRIANCA - desconto();
-  const lugares = () => conta.adultos + conta.criancas; // os bebés vão ao colo; a equipa também ocupa lugar
+  const desconto = () => EQUIPA ? conta.ajudantes * PRECO_ADULTO : 0; // só para o resumo: o que a equipa pagaria (a equipa paga 0 €)
+  const valor = () => conta.adultos * PRECO_ADULTO + conta.criancas * PRECO_CRIANCA;
+  const lugares = () => conta.adultos + conta.criancas; // sentados; os bebés vão ao colo
+  const comem = () => lugares() + (EQUIPA ? conta.ajudantes : 0); // a equipa também come: um prato cada
   const pratos = () => conta.carne + conta.peixe;
 
   // Lugares: limite menos os já reservados (Apps Script ?acao=jantar, conta a folha "jantar").
@@ -93,12 +95,12 @@ const EQUIPA = /(^|[?&])(equipa|ajudantes|trabalhadores)(=|&|$)/.test(location.s
   function atualizar() {
     const v = valor() + " €";
     document.getElementById("total").textContent = v;
-    document.getElementById("total-desconto").textContent = desconto() ? "(desconto da equipa: −" + desconto() + " €)" : "";
+    document.getElementById("total-desconto").textContent = EQUIPA && conta.ajudantes ? "(+ " + conta.ajudantes + " da equipa a 0 €)" : "";
     form.querySelectorAll('input[name="pagamento"]').forEach(x => { x.required = valor() > 0; });
     form.querySelectorAll(".pagar-info .valor").forEach(b => { b.textContent = v; });
-    const falta = lugares() - pratos();
-    avisoPratos.textContent = !lugares() ? "" : falta > 0 ? "Falta escolher " + falta + (falta === 1 ? " prato." : " pratos.")
-      : falta < 0 ? "Há " + (-falta) + " prato(s) a mais: são " + lugares() + " pessoas (adultos + crianças)." : "Pratos certos.";
+    const falta = comem() - pratos();
+    avisoPratos.textContent = !comem() ? "" : falta > 0 ? "Falta escolher " + falta + (falta === 1 ? " prato." : " pratos.")
+      : falta < 0 ? "Há " + (-falta) + " prato(s) a mais: são " + comem() + " pessoas (adultos + crianças" + (EQUIPA ? " + equipa" : "") + ")." : "Pratos certos.";
     const quem = form.nome.value.trim() || "O teu nome";
     ref.textContent = "JANTAR " + quem;
     mail.href = "mailto:apaefao@gmail.com?subject=" + encodeURIComponent("Comprovativo jantar de Natal " + quem);
@@ -114,16 +116,12 @@ const EQUIPA = /(^|[?&])(equipa|ajudantes|trabalhadores)(=|&|$)/.test(location.s
   form.addEventListener("submit", async e => {
     e.preventDefault();
     erro.textContent = "";
-    if (!lugares()) {
+    if (!comem()) {
       erro.textContent = "Escolhe pelo menos 1 adulto ou 1 criança.";
       return;
     }
-    if (pratos() !== lugares()) {
-      erro.textContent = "O número de pratos (carne + peixe) tem de ser igual ao de adultos + crianças (" + lugares() + ").";
-      return;
-    }
-    if (EQUIPA && conta.ajudantes > conta.adultos) {
-      erro.textContent = "Os adultos da equipa têm de estar contados nos adultos (" + conta.adultos + ").";
+    if (pratos() !== comem()) {
+      erro.textContent = "O número de pratos (carne + peixe) tem de ser igual ao de adultos + crianças" + (EQUIPA ? " + equipa" : "") + " (" + comem() + ").";
       return;
     }
     if (livres !== null && lugares() > livres) {

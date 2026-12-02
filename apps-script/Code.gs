@@ -83,12 +83,12 @@ function resumoJantar() {
     ["Pessoas sentadas (adultos + crianças que pagam)", sentados],
     ["   Adultos", t.adultos], ["   Crianças", t.criancas],
     ["Bebés (ao colo, grátis)", t.bebes],
-    ["   Destes adultos, da equipa a trabalhar (não pagam)", t.ajudantes],
-    ["TOTAL de pessoas no jantar (sentadas + bebés)", sentados + t.bebes],
+    ["Adultos da equipa a trabalhar (0 €, além dos sentados)", t.ajudantes],
+    ["TOTAL de pessoas no jantar (sentadas + bebés + equipa)", sentados + t.bebes + t.ajudantes],
     ["Pratos de carne (pá de porco assada)", t.carne], ["Pratos de peixe (bacalhau com natas)", t.peixe],
-    ["TOTAL de pratos", t.carne + t.peixe],
+    ["TOTAL de pratos (inclui a equipa)", t.carne + t.peixe],
     ["Dinheiro a receber (€)", t.total],
-    ["Já descontado à equipa no dinheiro a receber (€)", t.desconto]
+    ["Valor da equipa (€, não se paga: 0 €)", t.desconto]
   ];
   const r = livro.getSheetByName("jantar_resumo") || livro.insertSheet("jantar_resumo");
   r.clear();
@@ -114,7 +114,7 @@ function guardarFormulario(dados) {
     if (dados.evento === "jantar") { try { resumoJantar(); } catch (e) { Logger.log("resumo jantar: " + e); } }
   }
   const assunto = dados.evento === "socio" ? "Nova ficha de sócio: " + valores[0] + " (" + valores[1] + ")"
-    : dados.evento === "jantar" ? (dados.tipo === "equipa" ? "EQUIPA jantar de Natal (" + (parseInt(dados.ajudantes, 10) || 0) + " a trabalhar, já descontados): " : "Reserva jantar de Natal: ") + valores[0] + " (" + valores[10] + " €)" + (valores[8] ? " — ALERGIAS/VEGETARIANO: " + valores[8] : "") + (valores[13] ? " — " + valores[13] : "")
+    : dados.evento === "jantar" ? (dados.tipo === "equipa" ? "EQUIPA jantar de Natal (" + (parseInt(dados.ajudantes, 10) || 0) + " a trabalhar, 0 €): " : "Reserva jantar de Natal: ") + valores[0] + " (" + valores[10] + " €)" + (valores[8] ? " — ALERGIAS/VEGETARIANO: " + valores[8] : "") + (valores[13] ? " — " + valores[13] : "")
     : dados.evento === "donativo" ? "Nova oferta: " + valores[9] + " — " + valores[1]
     : "Nova sugestão: " + valores[0];
   let texto = f.campos.map((c, i) => c + ": " + valores[i]).join("\n");
@@ -953,8 +953,8 @@ const NOTAS = {
     alergias: "Texto livre: alergias ou vegetarianos. Ler e, se preciso, ligar.",
     pagamento: "Transferência ou envelope ao professor.", total: "Total a pagar (€).",
     rgpd: "Aceitou a política de dados.", pago: "A tesoureira marca quando o dinheiro chega.", notas: "Notas (automático: ACIMA DO LIMITE).",
-    tipo: "sentado = reserva normal; equipa = reserva com adultos da equipa a trabalhar (lugares não pagos).", ajudantes: "N.º de adultos da equipa a trabalhar (já contados em adultos; só em tipo equipa).",
-    desconto: "€ que a equipa deixa de pagar (comida a preço de adulto)."
+    tipo: "sentado = reserva normal; equipa = reserva com adultos da equipa a trabalhar (0 €).", ajudantes: "N.º de adultos da equipa a trabalhar (linha separada, não estão em adultos; só em tipo equipa).",
+    desconto: "€ que a equipa pagaria como adultos (informativo; a equipa paga 0 €)."
   },
   sugestoes: {
     timestamp: "Quando foi enviada (automático).", tema: "Cantina, Recreio, Atividades, Transporte, Outro.",
