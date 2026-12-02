@@ -1373,24 +1373,27 @@ header.topo .menu { order: 2; margin-left: auto; align-items: center; }
 .tf-check { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; cursor: pointer; }
 .tf-check input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--tinta); margin: 0; }
 .tf-check input[type=text] { font: inherit; border: 1.5px solid var(--linha); border-radius: 10px; padding: 4px 10px; width: 140px; background: #fff; }
-.pagina .tf-seccao { padding: 12px 0; }
-.tf-titulo { font-size: 22px; margin: 0 0 8px; }
-.tf-titulo small { font-family: "Nunito", sans-serif; font-size: 14px; color: var(--suave); font-weight: 700; margin-left: 6px; }
-.tf-ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.tf-item { display: flex; align-items: center; gap: 12px; background: var(--cartao); border: 2px solid var(--tinta); border-radius: var(--raio); padding: 10px 12px; }
-.tf-item.feito { border-color: var(--linha); }
+.pagina .tf-seccao { padding: 0; margin: 18px 0; background: var(--cartao); border: 2px solid var(--tinta); border-radius: var(--raio); overflow: hidden; box-shadow: 3px 3px 0 var(--tinta); }
+.tf-titulo { font-size: 20px; margin: 0; padding: 10px 14px; background: var(--sol); border-bottom: 2px solid var(--tinta); display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.tf-titulo small { font-family: "Nunito", sans-serif; font-size: 14px; color: var(--tinta); font-weight: 700; white-space: nowrap; }
+.tf-ul { list-style: none; margin: 0; padding: 0; }
+.tf-item { display: flex; align-items: center; gap: 10px; padding: 7px 10px 7px 14px; border-top: 1px solid var(--linha); }
+.tf-item:first-child { border-top: 0; }
+.tf-item:hover { background: #fff; }
+.tf-item.feito { opacity: .6; }
 .tf-item.feito .tf-texto { text-decoration: line-through; color: var(--suave); }
-.tf-feito { width: 24px; height: 24px; flex: none; accent-color: var(--tinta); margin: 0; cursor: pointer; }
-.tf-corpo { flex: 1; min-width: 0; display: grid; gap: 4px; }
-.tf-texto { font-weight: 700; overflow-wrap: anywhere; }
-.tf-info { display: flex; flex-wrap: wrap; gap: 6px; font-size: 14px; }
-.tf-etiqueta { background: var(--sol-claro); border: 1.5px solid var(--sol-escuro); border-radius: 999px; padding: 0 10px; font-weight: 700; }
-.tf-quem { background: #fff; border: 1.5px solid var(--linha); border-radius: 999px; padding: 0 10px; font-weight: 700; }
-.tf-mover { display: flex; gap: 4px; flex: none; }
-.tf-seta { font: inherit; width: 36px; height: 36px; border-radius: 10px; border: 1.5px solid var(--sol-escuro); background: #fff; cursor: pointer; font-size: 15px; line-height: 1; }
+.tf-feito { width: 20px; height: 20px; flex: none; accent-color: var(--tinta); margin: 0; cursor: pointer; }
+.tf-corpo { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.tf-texto { font-weight: 600; overflow-wrap: anywhere; }
+.tf-info { display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px; color: var(--suave); }
+.tf-etiqueta { font-weight: 700; }
+.tf-quem { font-weight: 800; color: var(--tinta); }
+.tf-info > * + *::before { content: "·"; margin-right: 6px; color: var(--suave); font-weight: 400; }
+.tf-mover { display: flex; gap: 2px; flex: none; }
+.tf-seta { font: inherit; width: 30px; height: 30px; border-radius: 8px; border: 0; background: none; color: var(--suave); cursor: pointer; font-size: 14px; line-height: 1; }
 .tf-seta:hover:not(:disabled) { background: var(--sol-claro); }
 .tf-seta:disabled { opacity: .3; cursor: default; }
-.tf-editar { flex-direction: column; align-items: stretch; background: var(--sol-claro); }
+.tf-editar, .tf-editar:hover { flex-direction: column; align-items: stretch; background: var(--sol-claro); padding: 10px 14px; }
 .tf-editar input, .tf-editar select, .tf-form input, .tf-form select { font: inherit; border: 1.5px solid var(--linha); border-radius: 10px; padding: 8px 10px; background: #fff; width: 100%; }
 .tf-linha { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .tf-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
@@ -1401,6 +1404,6 @@ header.topo .menu { order: 2; margin-left: auto; align-items: center; }
 .tf-form-titulo { font-size: 22px; margin: 0; }
 @media (max-width: 600px) {
   .tf-linha { grid-template-columns: 1fr; }
-  .tf-item { gap: 8px; padding: 10px; }
-  .tf-seta { width: 32px; height: 32px; }
+  .tf-item { gap: 6px; padding: 7px 6px 7px 10px; }
+  .tf-seta { width: 28px; height: 30px; }
 }
