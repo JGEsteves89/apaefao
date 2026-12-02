@@ -80,7 +80,7 @@ function resumoJantar() {
   const eq = { carne: 0, peixe: 0 }, grupos = {}, nomes = [];
   dados.slice(1).forEach(l => {
     Object.keys(t).forEach(c => { t[c] += n(l, c); });
-    if (String(v(l, "tipo")) !== "equipa" || !n(l, "ajudantes")) return;
+    if (["equipa", "convidado"].indexOf(String(v(l, "tipo"))) < 0 || !n(l, "ajudantes")) return;
     eq.carne += n(l, "carne"); eq.peixe += n(l, "peixe");
     const g = String(v(l, "grupo") || "sem grupo");
     grupos[g] = (grupos[g] || 0) + n(l, "ajudantes");
@@ -120,7 +120,7 @@ function pessoasEquipaJantar(dados) {
     .map(p => ({ nome: limpar(p && p.nome, 80), prato: p && p.prato === "peixe" ? "peixe" : "carne" })).filter(p => p.nome);
   return lista.map((p, i) => ({
     evento: "jantar", nome: p.nome, adultos: 0, criancas: 0, bebes: 0, carne: p.prato === "carne" ? 1 : 0, peixe: p.prato === "peixe" ? 1 : 0,
-    alergias: i === 0 ? dados.alergias : "", pagamento: "não paga", total: 0, rgpd: true, tipo: "equipa", ajudantes: 1, desconto: "",
+    alergias: i === 0 ? dados.alergias : "", pagamento: "não paga", total: 0, rgpd: true, tipo: dados.tipo === "convidado" ? "convidado" : "equipa", ajudantes: 1, desconto: "",
     grupo: i === 0 ? limpar(dados.grupo, 40) : (limpar(dados.grupoExtra, 40) || "acompanhante"), com: i === 0 ? "" : lista[0].nome
   }));
 }
@@ -129,7 +129,7 @@ function guardarFormulario(dados) {
   if ((dados.evento === "socio" || dados.evento === "jantar") && dados.rgpd !== true) return json({ ok: false, erro: "sem rgpd" });
   const f = CAMPOS_FORMULARIO[dados.evento];
   // Jantar, registo da equipa: uma linha por pessoa.
-  const equipa = dados.evento === "jantar" && dados.tipo === "equipa" ? pessoasEquipaJantar(dados) : null;
+  const equipa = dados.evento === "jantar" && (dados.tipo === "equipa" || dados.tipo === "convidado") ? pessoasEquipaJantar(dados) : null;
   if (equipa && !equipa.length) return json({ ok: false, erro: "sem pessoas" });
   if (equipa) dados = equipa[0];
   if (dados.evento === "jantar") dados.notas = lugaresJantar().disponiveis < pessoasJantar(dados) ? "ACIMA DO LIMITE de " + JANTAR_LIMITE + " lugares" : "";

@@ -203,7 +203,7 @@ const MODO = CONVIDADOS
       const prato = x => (x.querySelector('input[type="radio"][name^="prato"]:checked') || {}).value;
       const pessoas = [{ nome: fe.nome.value.trim(), prato: fe.prato0.value }]
         .concat([...caixa.children].map(d => ({ nome: d.querySelector(".f-nome").value.trim(), prato: prato(d) })));
-      const dados = { tipo: "equipa", nome: fe.nome.value.trim(), grupo: MODO.grupo, grupoExtra: MODO.grupoExtra, pessoas: pessoas, alergias: fe.alergias.value, rgpd: true };
+      const dados = { tipo: CONVIDADOS ? "convidado" : "equipa", nome: fe.nome.value.trim(), grupo: MODO.grupo, grupoExtra: MODO.grupoExtra, pessoas: pessoas, alergias: fe.alergias.value, rgpd: true };
       const botao = fe.querySelector("button[type=submit]");
       botao.disabled = true; botao.textContent = "A enviar…";
       const enviado = await enviar("jantar", dados);
