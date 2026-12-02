@@ -44,7 +44,7 @@ const EMAIL_AVISOS = "ijimiguel@gmail.com";
 const CAMPOS_FORMULARIO = {
   socio: { folha: "socios", campos: ["aluno", "turma", "encarregado", "telefone", "email", "recibo", "nif", "reciboEmail", "imagem", "rgpd"] },
   // Jantar de Natal 12/12 (jantar.html): uma linha por reserva. A coluna "pago" é a tesoureira que marca.
-  jantar: { folha: "jantar", campos: ["nome", "telefone", "alunos", "adultos", "criancas", "bebes", "carne", "peixe", "alergias", "pagamento", "total", "rgpd", "pago", "notas"] },
+  jantar: { folha: "jantar", campos: ["nome", "telefone", "alunos", "adultos", "criancas", "bebes", "carne", "peixe", "alergias", "pagamento", "total", "rgpd", "pago", "notas", "tipo", "ajudantes", "desconto"] },   // tipo/ajudantes/desconto: registo da equipa (?equipa=1), 2/12/2026
   sugestao: { folha: "sugestoes", campos: ["tema", "mensagem", "nome", "email", "resposta"] },
   // Quero ajudar (ajudar.html): cada oferta é uma linha na folha "apoiantes" (ver novoApoiante).
   donativo: { folha: "apoiantes", campos: ["quem", "tipo", "oferta", "validade", "voucher", "para", "valor", "nif", "empresaOuParticular", "nome", "onde", "contacto", "angariadoPor", "mostrar"] },
@@ -66,6 +66,35 @@ function lugaresJantar() {
   return { limite: JANTAR_LIMITE, reservados, disponiveis: Math.max(0, JANTAR_LIMITE - reservados) };
 }
 
+// Resumo do jantar (folha "jantar_resumo", refeita a cada reserva): quantas pessoas vamos ter, quem senta, quem ajuda, pratos e dinheiro.
+function resumoJantar() {
+  const livro = SpreadsheetApp.getActiveSpreadsheet();
+  const aba = livro.getSheetByName("jantar");
+  if (!aba || aba.getLastRow() < 2) return;
+  const dados = aba.getDataRange().getValues(), cab = dados[0].map(c => String(c).trim());
+  const n = (l, c) => { const i = cab.indexOf(c); return i < 0 ? 0 : (parseInt(l[i], 10) || 0); };
+  const t = { adultos: 0, criancas: 0, bebes: 0, ajudantes: 0, carne: 0, peixe: 0, total: 0, desconto: 0 };
+  dados.slice(1).forEach(l => Object.keys(t).forEach(c => { t[c] += n(l, c); }));
+  const sentados = t.adultos + t.criancas;
+  const linhas = [
+    ["Resumo do jantar (automático, refeito a cada reserva)", ""],
+    ["Pessoas sentadas (adultos + crianças que pagam)", sentados],
+    ["   Adultos", t.adultos], ["   Crianças", t.criancas],
+    ["Bebés (ao colo, grátis)", t.bebes],
+    ["Pessoas da equipa a ajudar (não pagam)", t.ajudantes],
+    ["TOTAL de pessoas no jantar (sentadas + bebés + equipa)", sentados + t.bebes + t.ajudantes],
+    ["Pratos de carne (pá de porco assada)", t.carne], ["Pratos de peixe (bacalhau com natas)", t.peixe],
+    ["TOTAL de pratos (inclui a equipa)", t.carne + t.peixe],
+    ["Dinheiro a receber (€)", t.total],
+    ["Descontado à equipa (€)", t.desconto]
+  ];
+  const r = livro.getSheetByName("jantar_resumo") || livro.insertSheet("jantar_resumo");
+  r.clear();
+  r.getRange(1, 1, linhas.length, 2).setValues(linhas);
+  r.setColumnWidth(1, 420); r.getRange(1, 1, 1, 2).setFontWeight("bold").setBackground("#ebce58");
+  [7, 10].forEach(i => r.getRange(i, 1, 1, 2).setFontWeight("bold"));
+}
+
 function guardarFormulario(dados) {
   if ((dados.evento === "socio" || dados.evento === "jantar") && dados.rgpd !== true) return json({ ok: false, erro: "sem rgpd" });
   const f = CAMPOS_FORMULARIO[dados.evento];
@@ -80,9 +109,10 @@ function guardarFormulario(dados) {
     const cab = ["timestamp"].concat(f.campos), linha1 = aba.getRange(1, 1, 1, cab.length);
     if (dados.evento === "jantar" && linha1.getValues()[0].join("|") !== cab.join("|")) linha1.setValues([cab]);
     aba.appendRow([new Date()].concat(valores.map(semFormula)));
+    if (dados.evento === "jantar") { try { resumoJantar(); } catch (e) { Logger.log("resumo jantar: " + e); } }
   }
   const assunto = dados.evento === "socio" ? "Nova ficha de sócio: " + valores[0] + " (" + valores[1] + ")"
-    : dados.evento === "jantar" ? "Reserva jantar de Natal: " + valores[0] + " (" + valores[10] + " €)" + (valores[8] ? " — ALERGIAS/VEGETARIANO: " + valores[8] : "") + (valores[13] ? " — " + valores[13] : "")
+    : dados.evento === "jantar" ? (dados.tipo === "equipa" ? "EQUIPA jantar de Natal (" + (parseInt(dados.ajudantes, 10) || 0) + " a ajudar): " : "Reserva jantar de Natal: ") + valores[0] + " (" + valores[10] + " €)" + (valores[8] ? " — ALERGIAS/VEGETARIANO: " + valores[8] : "") + (valores[13] ? " — " + valores[13] : "")
     : dados.evento === "donativo" ? "Nova oferta: " + valores[9] + " — " + valores[1]
     : "Nova sugestão: " + valores[0];
   let texto = f.campos.map((c, i) => c + ": " + valores[i]).join("\n");
@@ -920,7 +950,9 @@ const NOTAS = {
     carne: "Pratos de carne (pá de porco assada).", peixe: "Pratos de peixe (bacalhau com natas).",
     alergias: "Texto livre: alergias ou vegetarianos. Ler e, se preciso, ligar.",
     pagamento: "Transferência ou envelope ao professor.", total: "Total a pagar (€).",
-    rgpd: "Aceitou a política de dados.", pago: "A tesoureira marca quando o dinheiro chega.", notas: "Notas (automático: ACIMA DO LIMITE)."
+    rgpd: "Aceitou a política de dados.", pago: "A tesoureira marca quando o dinheiro chega.", notas: "Notas (automático: ACIMA DO LIMITE).",
+    tipo: "sentado = reserva normal; equipa = ajudantes (não pagam).", ajudantes: "N.º de pessoas da equipa que vão ajudar (só no registo da equipa).",
+    desconto: "€ que a equipa deixa de pagar (comida a preço de adulto)."
   },
   sugestoes: {
     timestamp: "Quando foi enviada (automático).", tema: "Cantina, Recreio, Atividades, Transporte, Outro.",
