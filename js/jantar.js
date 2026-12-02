@@ -3,7 +3,12 @@
 const JANTAR_FECHA = new Date("2026-12-07T00:00:00Z"); // fecha no fim de domingo 6/12 (Lisboa = UTC+0 em dezembro)
 const PRECO_ADULTO = 15, PRECO_CRIANCA = 5;
 // Registo da equipa: apaefao.pt/jantar.html?equipa=1 = formulário só para contar (equipa APAEF, funcionários da escola, convidados): nome + prato por pessoa, sem preços. Uma linha por pessoa na folha "jantar" (tipo = equipa).
-const EQUIPA = /(^|[?&])(equipa|ajudantes|trabalhadores)(=|&|$)/.test(location.search);
+// Convidados: apaefao.pt/jantar.html?convidados=1 = igual, mas para convidados (podem levar 1 pessoa). 2/12/2026.
+const CONVIDADOS = /(^|[?&])(convidados?)(=|&|$)/.test(location.search);
+const EQUIPA = CONVIDADOS || /(^|[?&])(equipa|ajudantes|trabalhadores)(=|&|$)/.test(location.search);
+const MODO = CONVIDADOS
+  ? { titulo: "Registo dos convidados", intro: "Para os <b>convidados</b> da APAEF. Diz o teu nome e o prato. Se levas alguém, junta essa pessoa. <b>Não há nada a pagar.</b>", grupo: "convidado", grupoExtra: "acompanhante de convidado", botao: "+ Levo um convidado", nomeExtra: "Nome de quem vai contigo", max: 1 }
+  : { titulo: "Registo de quem trabalha", intro: "Para quem vai <b>trabalhar no jantar</b>. Serve só para contarmos as pessoas e os pratos. Podes registar outros trabalhadores aqui também. <b>Não há nada a pagar.</b>", grupo: "trabalhador", grupoExtra: "trabalhador", botao: "+ Junta outro trabalhador", nomeExtra: "Nome do trabalhador", max: 9 };
 
 (function () {
   avisoTeste();
@@ -17,10 +22,11 @@ const EQUIPA = /(^|[?&])(equipa|ajudantes|trabalhadores)(=|&|$)/.test(location.s
   const avisoPratos = document.getElementById("pratos-aviso");
 
   if (EQUIPA) {
-    document.getElementById("reserva-titulo").textContent = "Registo da equipa e convidados";
+    document.getElementById("reserva-titulo").textContent = MODO.titulo;
+    document.getElementById("equipa-intro").innerHTML = MODO.intro;
     document.getElementById("equipa-intro").hidden = false;
     document.querySelectorAll(".so-normal").forEach(x => { x.hidden = true; x.classList.add("escondido-equipa"); });
-    document.title = "Registo da equipa · Jantar de Natal · APAEF Fão";
+    document.title = MODO.titulo + " · Jantar de Natal · APAEF Fão";
     form.hidden = true;
     registoEquipa();
     return;
@@ -168,32 +174,36 @@ const EQUIPA = /(^|[?&])(equipa|ajudantes|trabalhadores)(=|&|$)/.test(location.s
     let n = 0;
     if (new Date() >= JANTAR_FECHA) { document.getElementById("jantar-fechado").hidden = false; return; }
     fe.hidden = false;
-    document.getElementById("mais-pessoa").addEventListener("click", () => {
-      if (caixa.children.length >= 5) return;
+    const mais = document.getElementById("mais-pessoa");
+    mais.textContent = MODO.botao;
+    const verMais = () => { mais.hidden = caixa.children.length >= MODO.max; };
+    mais.addEventListener("click", () => {
+      if (caixa.children.length >= MODO.max) return;
       n++;
       const d = document.createElement("div");
       d.className = "acompanhante";
-      d.innerHTML = '<div class="campos"><label class="largo">Nome de quem vai contigo<input class="f-nome" required maxlength="80" autocomplete="off"></label></div>'
+      d.innerHTML = '<div class="campos"><label class="largo">' + MODO.nomeExtra + '<input class="f-nome" required maxlength="80" autocomplete="off"></label></div>'
         + '<fieldset class="escolha"><legend>Prato desta pessoa</legend>'
         + '<label><input type="radio" name="prato' + n + '" value="carne" required> Carne: pá de porco assada</label>'
         + '<label><input type="radio" name="prato' + n + '" value="peixe"> Peixe: bacalhau com natas</label></fieldset>'
         + '<button type="button" class="tirar-aluno">Tirar esta pessoa</button>';
-      d.querySelector(".tirar-aluno").addEventListener("click", () => d.remove());
+      d.querySelector(".tirar-aluno").addEventListener("click", () => { d.remove(); verMais(); });
       caixa.append(d);
+      verMais();
       d.querySelector(".f-nome").focus();
     });
     fe.addEventListener("submit", async e => {
       e.preventDefault();
       erroE.textContent = "";
       if (!fe.checkValidity()) {
-        erroE.textContent = fe.rgpd.checked ? "Falta preencher alguma coisa (nome, quem és ou o prato)." : "Falta preencher alguma coisa, e aceitar a última caixa.";
+        erroE.textContent = fe.rgpd.checked ? "Falta preencher alguma coisa (nome ou prato)." : "Falta preencher alguma coisa, e aceitar a última caixa.";
         fe.reportValidity();
         return;
       }
       const prato = x => (x.querySelector('input[type="radio"][name^="prato"]:checked') || {}).value;
       const pessoas = [{ nome: fe.nome.value.trim(), prato: fe.prato0.value }]
         .concat([...caixa.children].map(d => ({ nome: d.querySelector(".f-nome").value.trim(), prato: prato(d) })));
-      const dados = { tipo: "equipa", nome: fe.nome.value.trim(), grupo: fe.grupo.value, pessoas: pessoas, alergias: fe.alergias.value, rgpd: true };
+      const dados = { tipo: "equipa", nome: fe.nome.value.trim(), grupo: MODO.grupo, grupoExtra: MODO.grupoExtra, pessoas: pessoas, alergias: fe.alergias.value, rgpd: true };
       const botao = fe.querySelector("button[type=submit]");
       botao.disabled = true; botao.textContent = "A enviar…";
       const enviado = await enviar("jantar", dados);

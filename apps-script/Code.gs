@@ -92,7 +92,7 @@ function resumoJantar() {
     ["Pessoas sentadas que pagam (adultos + crianças)", sentados],
     ["   Adultos", t.adultos], ["   Crianças", t.criancas],
     ["Bebés (ao colo, grátis)", t.bebes],
-    ["Equipa, funcionários e convidados (não pagam)", t.ajudantes]
+    ["Trabalhadores e convidados (não pagam)", t.ajudantes]
   ].concat(Object.keys(grupos).sort().map(g => ["   " + g, grupos[g]]));
   const negrito = [linhas.length + 1, linhas.length + 4];
   linhas.push(
@@ -116,12 +116,12 @@ function resumoJantar() {
 
 // Registo da equipa, funcionários e convidados (jantar.html?equipa=1): uma linha por pessoa (nome + prato), sem preços.
 function pessoasEquipaJantar(dados) {
-  const lista = (Array.isArray(dados.pessoas) ? dados.pessoas : []).slice(0, 6)
+  const lista = (Array.isArray(dados.pessoas) ? dados.pessoas : []).slice(0, 10)
     .map(p => ({ nome: limpar(p && p.nome, 80), prato: p && p.prato === "peixe" ? "peixe" : "carne" })).filter(p => p.nome);
   return lista.map((p, i) => ({
     evento: "jantar", nome: p.nome, adultos: 0, criancas: 0, bebes: 0, carne: p.prato === "carne" ? 1 : 0, peixe: p.prato === "peixe" ? 1 : 0,
     alergias: i === 0 ? dados.alergias : "", pagamento: "não paga", total: 0, rgpd: true, tipo: "equipa", ajudantes: 1, desconto: "",
-    grupo: i === 0 ? dados.grupo : "acompanhante", com: i === 0 ? "" : lista[0].nome
+    grupo: i === 0 ? limpar(dados.grupo, 40) : (limpar(dados.grupoExtra, 40) || "acompanhante"), com: i === 0 ? "" : lista[0].nome
   }));
 }
 
