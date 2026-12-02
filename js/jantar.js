@@ -1,6 +1,6 @@
 // Jantar de Natal 12/12: reserva online (folha "jantar" da Sheet), total calculado e dados para pagar.
 // Para fechar as reservas mais cedo: mudar JANTAR_FECHA para a data de hoje. O limite de lugares está no Code.gs (JANTAR_LIMITE).
-const JANTAR_FECHA = new Date("2026-12-10T00:00:00Z"); // fecha no fim de quarta 9/12 (Lisboa = UTC+0 em dezembro)
+const JANTAR_FECHA = new Date("2026-12-07T00:00:00Z"); // fecha no fim de domingo 6/12 (Lisboa = UTC+0 em dezembro)
 const PRECO_ADULTO = 15, PRECO_CRIANCA = 5;
 // Registo da equipa: apaefao.pt/jantar.html?equipa=1 = formulário só para contar (equipa APAEF, funcionários da escola, convidados): nome + prato por pessoa, sem preços. Uma linha por pessoa na folha "jantar" (tipo = equipa).
 const EQUIPA = /(^|[?&])(equipa|ajudantes|trabalhadores)(=|&|$)/.test(location.search);
