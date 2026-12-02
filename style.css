@@ -793,10 +793,6 @@ section[hidden] { display: none; }
 .mascote-mini { display: block; width: 70px; height: auto; margin: 0 auto 8px; }
 /* Nos "Obrigado!" dos formulários */
 .mascote-salta { width: 130px; margin: 0 auto 6px; }
-/* Obrigado do jantar: a Lumi com gorro de Pai Natal (o gorro é um SVG por cima da cabeça) */
-.lumi-gorro { display: block; position: relative; width: 130px; margin: 0 auto 6px; }
-.lumi-gorro .mascote-salta { width: 100%; margin: 0; display: block; }
-.lumi-gorro .gorro { position: absolute; width: 56%; left: 16%; top: -5%; transform: rotate(-14deg); pointer-events: none; filter: drop-shadow(0 2px 2px rgba(0,0,0,.25)); }
 .so-normal[hidden], .so-equipa[hidden] { display: none !important; }
 /* Quem somos: a história da mascote */
 .mh-topo { display: flex; gap: 16px; align-items: center; }
