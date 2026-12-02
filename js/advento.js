@@ -553,6 +553,22 @@ $("adv-imprimir-branco2").addEventListener("click", () => imprimir(false));
 
 // ---------- Enviar para o mural ----------
 const PALAVROES = ["merda", "caralh", "foda", "fodi", "puta", "cabrao", "porra", "bosta", "cona", "piroca", "paneleir", "rabeta"];
+// Envia o desenho e lê a resposta da Sheet (2/12: antes não se via quando a Sheet recusava, e o desenho
+// aparecia no mural só neste telemóvel e sumia 10 min depois).
+const ERROS_ENVIO = {
+  limite: "Já enviaste 3 desenhos hoje. Volta amanhã!",
+  nome: "Escreve só o primeiro nome (2 a 12 letras).",
+};
+async function enviarPintura(dados) {
+  if (MODO_TESTE) return { ok: await enviar("advento_pintura", dados) };
+  const corpo = JSON.stringify(Object.assign({ evento: "advento_pintura", enviadoEm: new Date().toISOString() }, dados));
+  try {
+    const res = await fetch(ENDPOINT, { method: "POST", body: corpo });
+    return await res.json();
+  } catch (e) {
+    return { ok: false, erro: "rede" };
+  }
+}
 $("adv-enviar").addEventListener("click", () => { $("adv-erro").textContent = ""; mostrarFolha("adv-form"); $("adv-nome").focus(); });
 $("adv-agora-nao").addEventListener("click", () => mostrarFolha("adv-festa"));
 $("adv-form").addEventListener("submit", async e => {
@@ -566,9 +582,9 @@ $("adv-form").addEventListener("submit", async e => {
     tracos = tracosTexto(atual.camada, passo);
   }
   if (tracos.length > 40000) tracos = "";
-  const ok = await enviar("advento_pintura", { dia: atual.dia, nome, cores: cores(), tracos, voterId: votante() });
+  const r = await enviarPintura({ dia: atual.dia, nome, cores: cores(), tracos, voterId: votante() });
   botao.disabled = false;
-  if (!ok) { erro.textContent = "Não foi possível enviar. Tenta daqui a pouco."; return; }
+  if (!r.ok) { erro.textContent = ERROS_ENVIO[r.erro] || "Não foi possível enviar. Tenta daqui a pouco."; return; }
   // Enviado: o desenho entra logo no mural (neste telemóvel) e a página vai para lá, com o obrigado.
   const meus = ler(CHAVE_MEUS, []);
   meus.push({ id: "meu-" + Date.now().toString(36), dia: atual.dia, nome, cores: cores(), tracos, coracoes: 1, t: Date.now() });   // 1 = o meu coração (dado por defeito)

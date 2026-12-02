@@ -17,6 +17,11 @@ function doPost(e) {
   if (dados.evento === "recorde") return guardarRecorde(dados);
   if (dados.evento === "advento_pintura") return guardarPinturaAdvento(dados);
   if (dados.evento === "advento_voto") return guardarVotoAdvento(dados);
+  if (dados.evento === "perdido") return seguroPerdido(guardarPerdido, dados);
+  if (dados.evento === "perdido_estado") return seguroPerdido(mudarPerdido, dados);
+  if (dados.evento === "perdido_novo") return seguroPerdido(novoPerdido, dados);
+  if (dados.evento === "perdido_resposta") return seguroPerdido(responderPerdido, dados);
+  if (dados.evento === "perdido_escola") return seguroPerdido(escolaTemPerdido, dados);
   limparCache();
   if (dados.evento === "votacao") return guardarVoto(dados);
   if (dados.evento === "responsavel") return guardarResponsavel(dados);
@@ -38,23 +43,46 @@ function doPost(e) {
 const EMAIL_AVISOS = "ijimiguel@gmail.com";
 const CAMPOS_FORMULARIO = {
   socio: { folha: "socios", campos: ["aluno", "turma", "encarregado", "telefone", "email", "recibo", "nif", "reciboEmail", "imagem", "rgpd"] },
+  // Jantar de Natal 12/12 (jantar.html): uma linha por reserva. A coluna "pago" é a tesoureira que marca.
+  jantar: { folha: "jantar", campos: ["nome", "telefone", "alunos", "adultos", "criancas", "bebes", "carne", "peixe", "alergias", "pagamento", "total", "rgpd", "pago", "notas"] },
   sugestao: { folha: "sugestoes", campos: ["tema", "mensagem", "nome", "email", "resposta"] },
   // Quero ajudar (ajudar.html): cada oferta é uma linha na folha "apoiantes" (ver novoApoiante).
   donativo: { folha: "apoiantes", campos: ["quem", "tipo", "oferta", "validade", "voucher", "para", "valor", "nif", "empresaOuParticular", "nome", "onde", "contacto", "angariadoPor", "mostrar"] },
 };
 
+// Jantar de Natal: lugares. Contam adultos e crianças (os bebés vão ao colo, não ocupam lugar).
+const JANTAR_LIMITE = 250;
+const JANTAR_LUGARES = ["adultos", "criancas"];
+function pessoasJantar(linha) {
+  return JANTAR_LUGARES.reduce((t, c) => t + (parseInt(linha[c], 10) || 0), 0);
+}
+function lugaresJantar() {
+  const aba = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("jantar");
+  let reservados = 0;
+  if (aba && aba.getLastRow() > 1) {
+    const [cab, ...linhas] = aba.getDataRange().getValues();
+    linhas.forEach(l => { const o = {}; cab.forEach((c, i) => { o[c] = l[i]; }); reservados += pessoasJantar(o); });
+  }
+  return { limite: JANTAR_LIMITE, reservados, disponiveis: Math.max(0, JANTAR_LIMITE - reservados) };
+}
+
 function guardarFormulario(dados) {
-  if (dados.evento === "socio" && dados.rgpd !== true) return json({ ok: false, erro: "sem rgpd" });
+  if ((dados.evento === "socio" || dados.evento === "jantar") && dados.rgpd !== true) return json({ ok: false, erro: "sem rgpd" });
   const f = CAMPOS_FORMULARIO[dados.evento];
-  const valores = f.campos.map(c => limpar(dados[c], c === "mensagem" ? 1500 : c === "oferta" ? 500 : 120));
+  if (dados.evento === "jantar") dados.notas = lugaresJantar().disponiveis < pessoasJantar(dados) ? "ACIMA DO LIMITE de " + JANTAR_LIMITE + " lugares" : "";
+  const valores = f.campos.map(c => limpar(dados[c], c === "mensagem" ? 1500 : c === "oferta" ? 500 : (c === "alergias" || c === "alunos") ? 300 : 120));
   if (dados.evento === "donativo") novoApoiante(dados);
   else {
     const folha = SpreadsheetApp.getActiveSpreadsheet();
     const aba = folha.getSheetByName(f.folha) || folha.insertSheet(f.folha);
     if (aba.getLastRow() === 0) aba.appendRow(["timestamp"].concat(f.campos));
+    // Jantar: cabeçalho sempre igual aos campos (se os campos mudarem, a linha 1 acompanha).
+    const cab = ["timestamp"].concat(f.campos), linha1 = aba.getRange(1, 1, 1, cab.length);
+    if (dados.evento === "jantar" && linha1.getValues()[0].join("|") !== cab.join("|")) linha1.setValues([cab]);
     aba.appendRow([new Date()].concat(valores.map(semFormula)));
   }
   const assunto = dados.evento === "socio" ? "Nova ficha de sócio: " + valores[0] + " (" + valores[1] + ")"
+    : dados.evento === "jantar" ? "Reserva jantar de Natal: " + valores[0] + " (" + valores[10] + " €)" + (valores[8] ? " — ALERGIAS/VEGETARIANO: " + valores[8] : "") + (valores[13] ? " — " + valores[13] : "")
     : dados.evento === "donativo" ? "Nova oferta: " + valores[9] + " — " + valores[1]
     : "Nova sugestão: " + valores[0];
   let texto = f.campos.map((c, i) => c + ": " + valores[i]).join("\n");
@@ -217,6 +245,8 @@ function apoiantes() {
 }
 
 function doGet(e) {
+  verificarVersao();
+  if (e && e.parameter && e.parameter.acao === "versao") return json(estadoVersao());
   if (e && e.parameter && e.parameter.acao === "resultados") return json(resultados());
   if (e && e.parameter && e.parameter.acao === "responsaveis") return json(responsaveis());
   if (e && e.parameter && e.parameter.acao === "apoiantes") return json(apoiantes());
@@ -226,6 +256,8 @@ function doGet(e) {
   if (e && e.parameter && e.parameter.acao === "estatisticas") return json(estatisticas());
   if (e && e.parameter && e.parameter.acao === "ementa_votos") return json(votosEmenta(e.parameter.semana));
   if (e && e.parameter && e.parameter.acao === "advento") return json(advento());
+  if (e && e.parameter && e.parameter.acao === "jantar") return json(lugaresJantar());
+  if (e && e.parameter && e.parameter.acao === "perdidos") return json(perdidos());
   return json({ ok: true });
 }
 
@@ -519,7 +551,48 @@ const SITE_LISTAS = { imagens: ["src", "legenda"], ordem: null, linhas: null, pr
 const SITE_SIM_NAO = ["confirmar", "destaque", "publicar", "rascunho", "largo"];
 const SITE_NUMEROS = ["duracao", "num", "x", "y", "custo", "pecas"];
 
+// 24/11/2026: prazos do lembrete de Natal. Junta à aba "calendario" as linhas que ainda não existem
+// (procura por inicio + nome). Corre uma só vez (marca nas Script Properties) e limpa a cache do site.
+const PRAZOS_NATAL_2026 = [
+  ["escola", "2026-11-27", "Entregar a ficha do ATL (férias de Natal)", "Ficha ATL", "📌", "Obrigatório, mesmo que a criança não frequente. Último dia para levar produtos para a Feirinha."],
+  ["escola", "2026-11-30", "Entregar a autorização da Foto de Natal", "Autorização foto", "📌", "Seguiu com os meninos a 24/11."],
+  ["escola", "2026-12-01", "Abrem as inscrições do Jantar de Natal", "Inscrições jantar", "🍽️", "Partilhamos o link. Lugares limitados ao espaço da cantina."],
+  ["escola", "2026-12-04", "Sessão fotográfica de Natal (manhã)", "Foto de Natal", "📸", ""],
+  ["escola", "2026-12-09", "Entregar decoração de Natal, rifas e reserva do jantar", "Entregas", "📌", "Decoração com nome e turma. Todas as rifas (vendidas ou não) com canhotos e dinheiro. Reserva e pagamento do jantar no site."],
+  ["escola", "2026-12-15", "Entregar a autorização da visita «Rapunzel»", "Autorização Rapunzel", "📌", "Ao professor, assinada e com o valor pedido."]
+];
+function garantirPrazosNatal() {
+  const props = PropertiesService.getScriptProperties();
+  if (props.getProperty("prazos_natal_2026") === "feito") return;
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return;
+  try {
+    if (props.getProperty("prazos_natal_2026") === "feito") return;
+    const aba = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("calendario");
+    if (!aba) return;
+    const dados = aba.getDataRange().getDisplayValues();
+    const cab = dados[0].map(c => String(c).trim().toLowerCase());
+    const col = n => cab.indexOf(n);
+    if (col("tipo") < 0 || col("inicio") < 0 || col("nome") < 0) return;
+    const existe = new Set(dados.slice(1).map(l => l[col("inicio")] + "|" + String(l[col("nome")]).trim()));
+    const novas = PRAZOS_NATAL_2026.filter(p => !existe.has(p[1] + "|" + p[2])).map(p => {
+      const l = cab.map(() => "");
+      const pos = { tipo: p[0], inicio: p[1], nome: p[2], curto: p[3], emoji: p[4], texto: p[5] };
+      Object.keys(pos).forEach(k => { if (col(k) >= 0) l[col(k)] = pos[k]; });
+      return l;
+    });
+    if (novas.length) {
+      const r = aba.getLastRow() + 1;
+      if (col("inicio") >= 0) aba.getRange(r, col("inicio") + 1, novas.length, 1).setNumberFormat("@");
+      aba.getRange(r, 1, novas.length, cab.length).setValues(novas);
+    }
+    props.setProperty("prazos_natal_2026", "feito");
+    CacheService.getScriptCache().remove("site");
+  } finally { lock.releaseLock(); }
+}
+
 function site() {
+  try { garantirPrazosNatal(); } catch (e) { Logger.log("prazos: " + e); }
   const cache = CacheService.getScriptCache();
   const guardado = cache.get("site");
   if (guardado) return JSON.parse(guardado);
@@ -645,10 +718,34 @@ const FOLHAS_INFO = [
   ["movimentos", "Dinheiro", "Todo o dinheiro que entra e sai. É a base das metas e da transparência.", "Tesoureira + site (donativos)"],
   ["apoiantes", "Pessoas", "Empresas e amigos que apoiam. Página Apoiantes e formulário 'Quero oferecer algo'.", "Direção + formulário do site"],
   ["socios", "Pessoas", "Fichas de sócio enviadas pelo site. DADOS PESSOAIS: não partilhar.", "Formulário do site"],
-  ["sugestoes", "Pessoas", "Sugestões e reclamações enviadas pelo site.", "Formulário do site"]
+  ["sugestoes", "Pessoas", "Sugestões e reclamações enviadas pelo site.", "Formulário do site"],
+  ["jantar", "Pessoas", "Reservas do Jantar de Natal (12/12) enviadas pelo site. Marcar 'pago' quando pagarem. DADOS PESSOAIS: não partilhar.", "Formulário do site"],
+  ["perdidos", "Site", "Perdidos e achados (perdidos.html): 'encontrei' e 'perdi'. Fotos na pasta do Drive 'APAEF perdidos'. Nome e email NUNCA aparecem no site.", "Pais (site) + escola (perdidos-novo.html)"],
+  ["perdidos_respostas", "Pessoas", "Respostas aos perdidos ('É meu', 'Está aqui', 'Está na escola'). DADOS PESSOAIS: não partilhar.", "Site"]
 ];
 
 const NOTAS = {
+  perdidos: {
+    numero: "Número do pedido (automático).",
+    data: "Quando foi publicado (automático).",
+    pedido: "encontrei = alguém tem a coisa e procura o dono; perdi = alguém procura a coisa.",
+    tipo: "casaco, camisola, garrafa, lancheira, mochila, chapéu, calçado ou outro.",
+    cor: "Cor (opcional).",
+    descricao: "Descrição curta (opcional). Aparece no site.",
+    onde: "Só no 'encontrei': escola (na caixa dos perdidos) ou comigo (está com quem encontrou).",
+    foto: "Id da foto no Google Drive (automático). Fica vazio quando a foto é apagada.",
+    estado: "aberto = aparece no site. resolvido / entregue / doado / expirado / apagado / oculto = não aparece. Para esconder um pedido: oculto.",
+    sai_a: "Dia em que sai do site (AAAA-MM-DD, automático). Na escola = dia da doação. Podes mudar à mão.",
+    na_escola: "Só no 'perdi': dia em que a escola disse 'Está na escola'.",
+    nome: "Nome de quem publicou. NUNCA aparece no site.",
+    email: "Email de quem publicou. NUNCA aparece no site. Usado para os avisos.",
+    token: "Código do link 'resolvido' enviado por email (automático).",
+    notas: "Notas internas (não aparecem no site)."
+  },
+  perdidos_respostas: {
+    resposta: "e_meu (num encontrei), esta_aqui (num perdi) ou na_escola (a escola disse que tem).",
+    email: "Email de quem respondeu. DADOS PESSOAIS: não partilhar."
+  },
   agenda: {
     fim: "Último dia da atividade (AAAA-MM-DD). Depois deste dia fica esbatida no site.",
     quando: "Texto da data como aparece no site. Ex.: Sábado, 14 nov · 15h",
@@ -816,6 +913,15 @@ const NOTAS = {
     nif: "NIF para o recibo.", reciboEmail: "Email para o recibo.", imagem: "Autoriza fotos do filho/a?",
     rgpd: "Aceitou a política de dados (obrigatório)."
   },
+  jantar: {
+    timestamp: "Quando a reserva foi enviada (automático).", nome: "Quem reservou.", telefone: "Telefone (privado).",
+    alunos: "Aluno(s) e sala/turma. Ex.: Maria (3.º A); João (Pré-escolar Sala B)",
+    adultos: "N.º de adultos (15 €).", criancas: "N.º de crianças 3–12 anos (5 €).", bebes: "N.º de bebés até 2 anos (grátis, não contam para os lugares).",
+    carne: "Pratos de carne (arroz de pato).", peixe: "Pratos de peixe (bacalhau com natas).",
+    alergias: "Texto livre: alergias ou vegetarianos. Ler e, se preciso, ligar.",
+    pagamento: "Transferência ou envelope ao professor.", total: "Total a pagar (€).",
+    rgpd: "Aceitou a política de dados.", pago: "A tesoureira marca quando o dinheiro chega.", notas: "Notas (automático: ACIMA DO LIMITE)."
+  },
   sugestoes: {
     timestamp: "Quando foi enviada (automático).", tema: "Cantina, Recreio, Atividades, Transporte, Outro.",
     mensagem: "A sugestão ou reclamação.", nome: "Nome (opcional).", email: "Email (opcional).",
@@ -881,9 +987,27 @@ function corrigirFases() {
 
 // Cache de 6 horas: limpa-se sempre que alguém edita a Sheet (onEdit) ou o site envia um formulário (doPost).
 function limparCache() {
-  CacheService.getScriptCache().removeAll(["site", "metas", "apoiantes", "avisos", "advento"]);
+  CacheService.getScriptCache().removeAll(["site", "metas", "apoiantes", "avisos", "advento", "perdidos"]);
 }
 function onEdit(e) { limparCache(); }
+// O MCP "sheets" grava a hora de cada escrita nos metadados da Sheet (chave "versao").
+// Se mudou, a cache deita-se fora. Verifica no máximo 1 vez por minuto.
+function verificarVersao() {
+  const c = CacheService.getScriptCache();
+  if (c.get("versao_ok")) return;
+  try {
+    const m = SpreadsheetApp.getActiveSpreadsheet().createDeveloperMetadataFinder().withKey("versao").find();
+    const v = m.length ? String(m[0].getValue()) : "";
+    if (v !== (c.get("versao") || "")) { limparCache(); c.put("versao", v, 21600); }
+  } catch (err) { Logger.log("versao: " + err); c.put("versao_erro", String(err), 3600); }
+  c.put("versao_ok", "1", 60);
+}
+function estadoVersao() {
+  const c = CacheService.getScriptCache();
+  let v = null, erro = null;
+  try { v = SpreadsheetApp.getActiveSpreadsheet().createDeveloperMetadataFinder().withKey("versao").find().map(m => m.getValue()); } catch (err) { erro = String(err); }
+  return { metadados: v, erro: erro, guardada: c.get("versao"), ok: c.get("versao_ok"), ultimoErro: c.get("versao_erro"), temSite: !!c.get("site") };
+}
 
 // Limpeza de 16/11/2026: verifica e apaga folhas antigas. VERIFICAR=true só mostra o que faria.
 function verificarLimpeza() { limpezaAntiga(true); }
@@ -1175,7 +1299,7 @@ function confirmarDatas() {
 
 
 // Jogo "Onde está a Lumi?" (jardim.html): recordes. Uma linha por jogo, só com o primeiro nome.
-// Só aparece no site quem tiver "sim" na coluna "publicar" (a APAEF vê primeiro). Top 10 do mês.
+// Aparece logo no site (23/11, Jose). Para esconder um recorde: "não" na coluna "publicar". Top 10 do mês.
 const PALAVROES = ["merda", "caralh", "foda", "fodi", "puta", "cabrao", "porra", "bosta", "cona", "piroca", "paneleir", "rabeta"];
 function abaRecordes() {
   const livro = SpreadsheetApp.getActiveSpreadsheet();
@@ -1195,7 +1319,7 @@ function recordes() {
   if (!aba || aba.getLastRow() < 2) return [];
   const mes = Utilities.formatDate(new Date(), "Europe/Lisbon", "yyyy-MM");
   return aba.getDataRange().getValues().slice(1)
-    .filter(l => l[0] instanceof Date && Utilities.formatDate(l[0], "Europe/Lisbon", "yyyy-MM") === mes && sim(l[3]))
+    .filter(l => l[0] instanceof Date && Utilities.formatDate(l[0], "Europe/Lisbon", "yyyy-MM") === mes && !/^(não|nao|n|false)$/i.test(String(l[3]).trim()))
     .map(l => ({ nome: limpar(l[1], 12), vezes: Number(l[2]) || 0 }))
     .sort((a, b) => b.vezes - a.vezes).slice(0, 10);
 }
@@ -1275,30 +1399,51 @@ function testarEstatisticas() {
 // ===== O Advento da Lumi (advento.html, dezembro 2026) =====
 // Aba "advento_pinturas": uma linha por desenho enviado para o mural. Aparece logo no site (20/11, pedido do Jose);
 // para tirar um desenho do mural: escrever "não" em "publicar".
-// Aba "advento_votos": uma linha por coração (uma por pintura e por telemóvel).
+// Votos (24/11, pedido do Jose): tudo na mesma aba, só a coluna "votos" (total do desenho). Dar coração = +1, tirar = -1.
+// Não se guarda quem votou: é o telemóvel que se lembra do coração que deu. A aba antiga "advento_votos" e a
+// coluna antiga "votantes" são passadas para "votos" e apagadas (1 vez).
 // O site guarda só as cores de cada zona do desenho (o desenho em si está no site: img/advento/desenhos/dia-NN.svg).
-const ADVENTO_ABAS = {
-  advento_pinturas: { cols: ["data", "id", "dia", "nome", "idade", "cores", "publicar", "voterId", "tracos"], notas: {
-    data: "Quando foi enviado", id: "Código curto da pintura (não mudar)", dia: "Dia do Advento (1 a 24)",
-    nome: "Primeiro nome da criança", idade: "Idade (opcional)", cores: "Cores das zonas do desenho (não mudar)",
-    publicar: "Vazio = aparece no mural. Escrever \"não\" para tirar do mural", voterId: "Telemóvel que enviou (para o limite de 3 por dia)", tracos: "Traços do pincel (não mudar)" } },
-  advento_votos: { cols: ["data", "id_pintura", "voterId"], notas: {
-    data: "Quando foi dado o coração", id_pintura: "id da pintura (aba advento_pinturas)", voterId: "Telemóvel que deu o coração" } },
-};
-function abaAdvento(nome) {
-  const livro = SpreadsheetApp.getActiveSpreadsheet(), def = ADVENTO_ABAS[nome];
-  let aba = livro.getSheetByName(nome);
+const ADVENTO_COLS = ["data", "id", "dia", "nome", "idade", "cores", "publicar", "voterId", "tracos", "votos"];
+const ADVENTO_NOTAS = {
+  data: "Quando foi enviado", id: "Código curto da pintura (não mudar)", dia: "Dia do Advento (1 a 24)",
+  nome: "Primeiro nome da criança", idade: "Idade (opcional)", cores: "Cores das zonas do desenho (não mudar)",
+  publicar: "Vazio = aparece no mural. Escrever \"não\" para tirar do mural", voterId: "Telemóvel que enviou (para o limite de 3 por dia)",
+  tracos: "Traços do pincel (não mudar)", votos: "Número de corações do desenho (+1 quando alguém dá, -1 quando tira)" };
+function abaAdvento() {
+  const livro = SpreadsheetApp.getActiveSpreadsheet();
+  let aba = livro.getSheetByName("advento_pinturas");
   if (!aba) {
-    aba = livro.insertSheet(nome);
-    aba.getRange(1, 1, 1, def.cols.length).setValues([def.cols]).setFontWeight("bold").setBackground("#ebce58");
-    aba.getRange(1, 1, 1, def.cols.length).setNotes([def.cols.map(c => def.notas[c] || "")]);
-    aba.setFrozenRows(1);
+    aba = livro.insertSheet("advento_pinturas");
     aba.getRange("A2:A").setNumberFormat("dd/mm/yyyy hh:mm");
-  } else if (nome === "advento_pinturas" && aba.getRange(1, 9).getValue() !== "tracos") {
-    aba.getRange(1, 7).setNote(def.notas.publicar);   // 20/11: aparece logo, "não" esconde
-    aba.getRange(1, 9).setValue("tracos").setNote(def.notas.tracos).setFontWeight("bold").setBackground("#ebce58");   // coluna nova (pincel)
+    aba.setFrozenRows(1);
+  }
+  if (adventoAntigo(aba)) {
+    const cab = aba.getRange(1, 1, 1, ADVENTO_COLS.length);
+    cab.setValues([ADVENTO_COLS]).setFontWeight("bold").setBackground("#ebce58");
+    cab.setNotes([ADVENTO_COLS.map(c => ADVENTO_NOTAS[c] || "")]);
+    migrarVotosAdvento(aba);
   }
   return aba;
+}
+// A aba ainda está no formato antigo? (sem "votos" na coluna J, ou com a coluna "votantes" na K)
+function adventoAntigo(aba) {
+  return aba.getRange(1, 10).getValue() !== "votos" || (aba.getMaxColumns() >= 11 && aba.getRange(1, 11).getValue() === "votantes");
+}
+// Uma vez: tira a coluna "votantes" (os totais em "votos" ficam) e passa os corações da aba antiga "advento_votos".
+function migrarVotosAdvento(aba) {
+  if (aba.getMaxColumns() >= 11 && aba.getRange(1, 11).getValue() === "votantes") aba.deleteColumn(11);
+  const livro = SpreadsheetApp.getActiveSpreadsheet(), velha = livro.getSheetByName("advento_votos");
+  if (!velha) return;
+  const quem = {};
+  if (velha.getLastRow() > 1) velha.getRange(2, 2, velha.getLastRow() - 1, 2).getValues().forEach(([id, v]) => {
+    id = String(id); v = String(v); if (!id || !v) return;
+    (quem[id] = quem[id] || new Set()).add(v);
+  });
+  if (aba.getLastRow() > 1) {
+    const ids = aba.getRange(2, 2, aba.getLastRow() - 1, 1).getValues().map(l => String(l[0]));
+    aba.getRange(2, 10, ids.length, 1).setValues(ids.map(id => [quem[id] ? quem[id].size : 0]));
+  }
+  livro.deleteSheet(velha);
 }
 
 function guardarPinturaAdvento(d) {
@@ -1310,14 +1455,14 @@ function guardarPinturaAdvento(d) {
   if (!(dia >= 1 && dia <= 24)) return json({ ok: false, erro: "dados" });   // sem a caixa "sou adulto" (pedido do Jose, 20/11)
   if (!/^[A-Za-zÀ-ÖØ-öø-ÿ]{2,12}$/.test(nome) || PALAVROES.some(p => simples.indexOf(p) >= 0)) return json({ ok: false, erro: "nome" });
   if (idade !== "" && !(idade >= 2 && idade <= 12)) return json({ ok: false, erro: "idade" });
-  if (!cores.length || cores.length > 60 || !cores.every(c => /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(c))) return json({ ok: false, erro: "cores" });
+  if (!cores.length || cores.length > 200 || !cores.every(c => /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(c))) return json({ ok: false, erro: "cores" });
   const tracos = String(d.tracos || "");
   if (tracos.length > 45000 || !/^[#0-9a-fA-F|,; -]*$/.test(tracos)) return json({ ok: false, erro: "tracos" });
 
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
-    const aba = abaAdvento("advento_pinturas");
+    const aba = abaAdvento();
     // Limite: no máximo 3 pinturas por telemóvel por dia.
     if (voter && aba.getLastRow() > 1) {
       const hoje = Utilities.formatDate(new Date(), "Europe/Lisbon", "yyyy-MM-dd");
@@ -1325,7 +1470,7 @@ function guardarPinturaAdvento(d) {
         .filter(l => l[7] === voter && l[0] instanceof Date && Utilities.formatDate(l[0], "Europe/Lisbon", "yyyy-MM-dd") === hoje).length;
       if (n >= 3) return json({ ok: false, erro: "limite" });
     }
-    aba.appendRow([new Date(), Utilities.getUuid().slice(0, 8), dia, nome, idade, JSON.stringify(cores), "", voter, tracos]);
+    aba.appendRow([new Date(), Utilities.getUuid().slice(0, 8), dia, nome, idade, JSON.stringify(cores), "", voter, tracos, 0]);
   } finally {
     lock.releaseLock();
   }
@@ -1333,47 +1478,344 @@ function guardarPinturaAdvento(d) {
   return json({ ok: true });
 }
 
+// Dar coração (+1) ou tirar (-1). Só muda o número na coluna "votos"; nunca fica abaixo de 0.
 function guardarVotoAdvento(d) {
-  const id = limpar(d.id, 20), voter = limpar(d.voterId, 60);
-  if (!/^[0-9a-f-]{4,20}$/i.test(id) || !voter) return json({ ok: false, erro: "dados" });
+  const id = limpar(d.id, 20);
+  const voto = Number(d.voto) === -1 ? -1 : 1;   // sem "voto" (site antigo) = +1
+  if (!/^[0-9a-f-]{4,20}$/i.test(id)) return json({ ok: false, erro: "dados" });
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
+  let votos = null;
   try {
-    const aba = abaAdvento("advento_votos");
-    const ja = aba.getLastRow() > 1 && aba.getRange(2, 2, aba.getLastRow() - 1, 2).getValues().some(l => String(l[0]) === id && String(l[1]) === voter);
-    if (!ja) aba.appendRow([new Date(), id, voter]);
+    const aba = abaAdvento();
+    if (aba.getLastRow() < 2) return json({ ok: false, erro: "id" });
+    const ids = aba.getRange(2, 2, aba.getLastRow() - 1, 1).getValues().map(l => String(l[0]));
+    const i = ids.indexOf(id);
+    if (i < 0) return json({ ok: false, erro: "id" });
+    const cel = aba.getRange(i + 2, 10);
+    votos = Math.max(0, (Number(cel.getValue()) || 0) + voto);
+    cel.setValue(votos);
   } finally {
     lock.releaseLock();
   }
   CacheService.getScriptCache().remove("advento");
-  return json({ ok: true });
+  return json({ ok: true, votos });
 }
 
-// Mural: todas as pinturas, menos as com "não" em "publicar". coracoes = total; semana = corações desta semana (segunda a domingo, Lisboa).
+// Mural: todas as pinturas, menos as com "não" em "publicar". coracoes = votos; t = quando foi enviado.
 function advento() {
   const cache = CacheService.getScriptCache();
   const guardado = cache.get("advento");
   if (guardado) return JSON.parse(guardado);
-  const livro = SpreadsheetApp.getActiveSpreadsheet();
-  const abaP = livro.getSheetByName("advento_pinturas"), abaV = livro.getSheetByName("advento_votos");
+  let aba = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("advento_pinturas");
+  if (aba && adventoAntigo(aba)) aba = abaAdvento();   // passa para o formato novo (1 vez)
   const pinturas = [];
-  if (abaP && abaP.getLastRow() > 1) {
-    const total = {}, semana = {};
-    const agora = new Date(), dow = (Number(Utilities.formatDate(agora, "Europe/Lisbon", "u")) + 6) % 7;   // 0 = segunda
-    const inicio = Utilities.formatDate(new Date(agora.getTime() - dow * 864e5), "Europe/Lisbon", "yyyy-MM-dd");
-    if (abaV && abaV.getLastRow() > 1) abaV.getRange(2, 1, abaV.getLastRow() - 1, 2).getValues().forEach(([data, id]) => {
-      id = String(id); total[id] = (total[id] || 0) + 1;
-      if (data instanceof Date && Utilities.formatDate(data, "Europe/Lisbon", "yyyy-MM-dd") >= inicio) semana[id] = (semana[id] || 0) + 1;
-    });
-    abaP.getRange(2, 1, abaP.getLastRow() - 1, 9).getValues().forEach(l => {
+  if (aba && aba.getLastRow() > 1) {
+    aba.getRange(2, 1, aba.getLastRow() - 1, 10).getValues().forEach(l => {
       if (/^(n|nao|não|no|esconder)$/i.test(String(l[6]).trim())) return;
       let cores = [];
       try { cores = JSON.parse(l[5]); } catch (e) {}
-      const id = String(l[1]);
-      pinturas.push({ id, dia: Number(l[2]), nome: limpar(l[3], 12), idade: l[4] === "" ? "" : Number(l[4]), cores, coracoes: total[id] || 0, semana: semana[id] || 0, tracos: String(l[8] || ""), t: l[0] instanceof Date ? l[0].getTime() : 0 });
+      pinturas.push({ id: String(l[1]), dia: Number(l[2]), nome: limpar(l[3], 12), idade: l[4] === "" ? "" : Number(l[4]), cores, coracoes: Number(l[9]) || 0, tracos: String(l[8] || ""), t: l[0] instanceof Date ? l[0].getTime() : 0 });
     });
   }
   const res = { pinturas };
   cache.put("advento", JSON.stringify(res), 300);
   return res;
+}
+
+// ---------- Perdidos e achados (perdidos.html e perdidos-novo.html, 27/11/2026) ----------
+// Duas listas: "encontrei" (alguém tem uma coisa que precisa de dono) e "perdi" (alguém procura uma coisa).
+// Qualquer pai publica (nome + email, que nunca aparecem no site). A escola usa perdidos-novo.html com a chave.
+// Respostas por email: entre dois pais, os DOIS recebem email com o contacto do outro.
+// Quando o objeto está na escola, só o pai recebe email (a escola não).
+// Sem passos manuais: pasta do Drive e abas criam-se sozinhas; a chave está na aba "config" (perdidos_chave);
+// a limpeza corre uma vez por dia, quando alguém abre a página.
+const PERDIDOS_CAB = ["numero", "data", "pedido", "tipo", "cor", "descricao", "onde", "foto", "estado", "sai_a", "na_escola", "nome", "email", "token", "notas"];
+const PERDIDOS_TIPOS = ["casaco", "camisola", "garrafa", "lancheira", "mochila", "chapéu", "calçado", "outro"];
+const PERDIDOS_MIN_DIAS = 14;    // objeto na escola: pelo menos 2 semanas no site antes da doação
+const PERDIDOS_DIAS_FORA = 45;   // pedidos que não estão na escola: saem do site ao fim de 45 dias
+const PERDIDOS_FOTO_DIAS = 30;   // fotos apagadas do Drive 30 dias depois de o pedido sair
+const PERDIDOS_SITE = "https://apaefao.pt/perdidos.html";
+// Emails dos perdidos: NUNCA com a apaefao@gmail.com em cópia (pedido do Jose, 27/11/2026).
+
+function abaPerdidos() {
+  const livro = SpreadsheetApp.getActiveSpreadsheet();
+  let aba = livro.getSheetByName("perdidos");
+  if (!aba) aba = livro.insertSheet("perdidos");
+  if (aba.getLastRow() <= 1) {   // vazia: cabeçalho sempre atual
+    aba.getRange(1, 1, 1, PERDIDOS_CAB.length).setValues([PERDIDOS_CAB]);
+    aba.getRange(1, PERDIDOS_CAB.indexOf("sai_a") + 1, aba.getMaxRows(), 1).setNumberFormat("@");
+  }
+  return aba;
+}
+
+function abaRespostasPerdidos() {
+  const livro = SpreadsheetApp.getActiveSpreadsheet();
+  let aba = livro.getSheetByName("perdidos_respostas");
+  if (!aba) { aba = livro.insertSheet("perdidos_respostas"); aba.appendRow(["data", "numero", "resposta", "nome", "email", "mensagem"]); }
+  return aba;
+}
+
+function pastaPerdidos() {
+  const props = PropertiesService.getScriptProperties();
+  const id = props.getProperty("PASTA_PERDIDOS");
+  if (id) { try { return DriveApp.getFolderById(id); } catch (e) { /* apagada: cria outra */ } }
+  const pasta = DriveApp.createFolder("APAEF perdidos");
+  props.setProperty("PASTA_PERDIDOS", pasta.getId());
+  return pasta;
+}
+
+// Aba "config": coluna A = nome, coluna B = valor (ex.: perdidos_chave). Escrita pelo Jose ou pelo assistente.
+function configValor(nome) {
+  const aba = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("config");
+  if (!aba || aba.getLastRow() < 1) return "";
+  const l = aba.getRange(1, 1, aba.getLastRow(), 2).getValues().find(x => String(x[0]).trim() === nome);
+  return l ? String(l[1]).trim() : "";
+}
+function chavePerdidosOk(c) {
+  const chave = configValor("perdidos_chave");
+  return chave.length >= 12 && String(c || "") === chave;
+}
+
+const emailOk = e => /^[^\s@<>,;]+@[^\s@<>,;]+\.[a-z]{2,}$/i.test(String(e || "").trim());
+const abertoPerdido = o => ["aberto", "achado", ""].indexOf(String(o.estado || "").trim().toLowerCase()) >= 0;
+const naEscola = o => String(o.onde || "").trim().toLowerCase() === "escola";
+
+// Doação (objetos na escola): última sexta-feira do mês (em dezembro: a última até 15/12, antes das férias do Natal).
+// Se faltam menos de 2 semanas, passa para o mês seguinte. Férias do verão: mudar sai_a à mão na Sheet.
+function ultimaSexta(ano, mes) {
+  const d = (mes % 12 + 12) % 12 === 11 ? new Date(ano, mes, 15, 12) : new Date(ano, mes + 1, 0, 12);
+  d.setDate(d.getDate() - ((d.getDay() + 2) % 7));
+  return d;
+}
+function saiPerdido(data, escola) {
+  let d;
+  if (escola) {
+    d = ultimaSexta(data.getFullYear(), data.getMonth());
+    if ((d - data) / 86400000 < PERDIDOS_MIN_DIAS) d = ultimaSexta(data.getFullYear(), data.getMonth() + 1);
+  } else d = new Date(data.getTime() + PERDIDOS_DIAS_FORA * 86400000);
+  return Utilities.formatDate(d, "Europe/Lisbon", "yyyy-MM-dd");
+}
+
+// Lê a folha como objetos, com o número da linha (_l).
+function linhasPerdidos() {
+  const aba = abaPerdidos(), v = aba.getDataRange().getValues();
+  const cab = v.shift().map(c => String(c).trim().toLowerCase());
+  return { aba, cab, linhas: v.map((l, i) => Object.assign(Object.fromEntries(cab.map((c, k) => [c, l[k]])), { _l: i + 2 })) };
+}
+function mudarCelula(t, linha, coluna, valor) {
+  const c = t.cab.indexOf(coluna);
+  if (c >= 0) t.aba.getRange(linha, c + 1).setValue(valor);
+}
+
+function guardarFotoPerdido(foto, n) {
+  const f = pastaPerdidos().createFile(Utilities.newBlob(Utilities.base64Decode(foto), "image/jpeg", "perdido-" + n + ".jpg"));
+  f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  return f.getId();
+}
+const fotoValida = f => !f || (f.length <= 2000000 && /^[A-Za-z0-9+/=]+$/.test(f));
+
+// Cria uma linha nova. campos: pedido, tipo, cor, descricao, onde, foto (base64), nome, email.
+function criarPerdido(c) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const t = linhasPerdidos();
+    const n = Math.max(0, ...t.linhas.map(l => Number(l.numero) || 0)) + 1;
+    const fotoId = c.foto ? guardarFotoPerdido(c.foto, n) : "";
+    const agora = new Date(), sai = saiPerdido(agora, c.pedido === "encontrei" && c.onde === "escola");
+    const token = Utilities.getUuid().replace(/-/g, "").slice(0, 12);
+    const val = { numero: n, data: agora, pedido: c.pedido, tipo: c.tipo, cor: semFormula(c.cor), descricao: semFormula(c.descricao),
+      onde: c.onde, foto: fotoId, estado: "aberto", sai_a: sai, na_escola: "", nome: semFormula(c.nome), email: c.email, token, notas: "" };
+    t.aba.appendRow(t.cab.map(k => val[k] !== undefined ? val[k] : ""));
+    CacheService.getScriptCache().remove("perdidos");
+    return { numero: n, sai_a: sai, token, foto: fotoId };
+  } finally { lock.releaseLock(); }
+}
+
+function camposPerdido(d) {
+  const tipo = String(d.tipo || "").trim().toLowerCase();
+  if (PERDIDOS_TIPOS.indexOf(tipo) < 0) return { erro: "tipo" };
+  const foto = String(d.foto || "");
+  if (!fotoValida(foto)) return { erro: "foto" };
+  return { tipo, foto, cor: limpar(d.cor, 30), descricao: limpar(d.descricao, 200) };
+}
+
+// Escola (com chave): objeto encontrado e guardado na escola.
+function guardarPerdido(d) {
+  if (!chavePerdidosOk(d.chave)) return json({ ok: false, erro: "chave" });
+  const c = camposPerdido(d);
+  if (c.erro) return json({ ok: false, erro: c.erro });
+  if (!c.foto) return json({ ok: false, erro: "foto" });
+  const r = criarPerdido(Object.assign(c, { pedido: "encontrei", onde: "escola", nome: "Escola", email: "" }));
+  return json({ ok: true, numero: r.numero, sai_a: r.sai_a });
+}
+
+// Pais (sem chave): "encontrei" (foto obrigatória; está na escola ou comigo) ou "perdi" (foto opcional).
+function novoPerdido(d) {
+  if (d.site_web) return json({ ok: true, numero: 0 });   // armadilha para robôs
+  const pedido = d.pedido === "perdi" ? "perdi" : d.pedido === "encontrei" ? "encontrei" : "";
+  const nome = limpar(d.nome, 60), email = limpar(d.email, 120).toLowerCase();
+  if (!pedido) return json({ ok: false, erro: "pedido" });
+  if (!nome || !emailOk(email)) return json({ ok: false, erro: "contacto" });
+  if (d.rgpd !== true) return json({ ok: false, erro: "rgpd" });
+  const c = camposPerdido(d);
+  if (c.erro) return json({ ok: false, erro: c.erro });
+  if (pedido === "encontrei" && !c.foto) return json({ ok: false, erro: "foto" });
+  const hoje = Utilities.formatDate(new Date(), "Europe/Lisbon", "yyyy-MM-dd");
+  if (linhasPerdidos().linhas.filter(l => String(l.email).toLowerCase() === email && dataISO(l.data) === hoje).length >= 5) return json({ ok: false, erro: "limite" });
+  const onde = pedido === "encontrei" && d.onde === "escola" ? "escola" : pedido === "encontrei" ? "comigo" : "";
+  const r = criarPerdido(Object.assign(c, { pedido, onde, nome, email }));
+  const oQue = c.tipo + (c.cor ? " " + c.cor : "");
+  emailPerdido(email, "Perdidos e achados: publicámos o teu pedido #" + r.numero,
+    "Olá " + nome + ",\n\nO teu pedido já está no site: " + (pedido === "perdi" ? "perdeste " : "encontraste ") + oQue + " (#" + r.numero + ").\n" +
+    PERDIDOS_SITE + "\n\nQuando alguém responder, recebes um email.\n" +
+    "Quando estiver resolvido, carrega aqui para tirar do site:\n" + PERDIDOS_SITE + "#resolver=" + r.numero + "-" + r.token + "\n\nAPAEF Fão", null, r.foto);
+  try {
+    MailApp.sendEmail(EMAIL_AVISOS, "[APAEF site] Perdidos: novo #" + r.numero + " (" + pedido + ")",
+      nome + " <" + email + ">\n" + pedido + ": " + oQue + (c.descricao ? "\n" + c.descricao : "") + (onde ? "\nonde: " + onde : "") +
+      "\n\nPara esconder: folha perdidos, estado = oculto.");
+  } catch (e) { Logger.log("aviso perdido: " + e); }
+  return json({ ok: true, numero: r.numero });
+}
+
+// Email para um pai, com a foto do objeto (se houver) dentro do email.
+function emailPerdido(para, assunto, texto, responderA, fotoId) {
+  const esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  let html = esc(texto).replace(/(https:\/\/\S+)/g, '<a href="$1">$1</a>').replace(/\n/g, "<br>");
+  const o = { to: para, subject: assunto, body: texto, name: "APAEF Fão" };
+  if (fotoId) {
+    try {
+      o.inlineImages = { foto: DriveApp.getFileById(String(fotoId)).getBlob() };
+      html += '<br><br><img src="cid:foto" alt="Foto do objeto" style="max-width:100%;width:400px;border-radius:12px">';
+    } catch (e) { Logger.log("foto no email " + fotoId + ": " + e); }
+  }
+  o.htmlBody = '<div style="font-family:sans-serif;font-size:15px;line-height:1.5">' + html + "</div>";
+  if (responderA) o.replyTo = responderA;
+  MailApp.sendEmail(o);
+}
+
+function registarRespostaPerdido(numero, resposta, nome, email, mensagem) {
+  abaRespostasPerdidos().appendRow([new Date(), numero, resposta, semFormula(nome), email, semFormula(mensagem)]);
+}
+
+// Pais: "É meu!" (num encontrei) ou "Está aqui!" (num perdi).
+function responderPerdido(d) {
+  if (d.site_web) return json({ ok: true });
+  const nome = limpar(d.nome, 60), email = limpar(d.email, 120).toLowerCase(), msg = limpar(d.mensagem, 500);
+  if (!nome || !emailOk(email)) return json({ ok: false, erro: "contacto" });
+  if (d.rgpd !== true) return json({ ok: false, erro: "rgpd" });
+  const t = linhasPerdidos(), o = t.linhas.find(l => Number(l.numero) === Number(d.numero));
+  if (!o || !abertoPerdido(o)) return json({ ok: false, erro: "numero" });
+  const hoje = Utilities.formatDate(new Date(), "Europe/Lisbon", "yyyy-MM-dd");
+  const resp = abaRespostasPerdidos().getDataRange().getValues();
+  if (resp.filter(l => String(l[4]).toLowerCase() === email && dataISO(l[0]) === hoje).length >= 10) return json({ ok: false, erro: "limite" });
+  const oQue = String(o.tipo) + (o.cor ? " " + o.cor : "") + " (#" + o.numero + ")";
+  const extra = msg ? "\n\nMensagem:\n" + msg : "";
+  if (o.pedido === "encontrei" && naEscola(o)) {
+    // Está na escola: só o pai recebe email.
+    registarRespostaPerdido(o.numero, "e_meu", nome, email, msg);
+    emailPerdido(email, "Perdidos e achados: o " + oQue + " está na escola",
+      "Olá " + nome + ",\n\nO " + oQue + " está na escola, na caixa dos perdidos.\nPede-o à funcionária pelo número #" + o.numero +
+      ", ou procura na caixa à saída.\n\nQuando o tiveres, carrega aqui para tirar do site:\n" + PERDIDOS_SITE + "#resolver=" + o.numero + "-" + o.token + "\n\nAPAEF Fão", null, o.foto);
+    return json({ ok: true, escola: true });
+  }
+  if (!emailOk(o.email)) return json({ ok: false, erro: "numero" });
+  const tipo = o.pedido === "encontrei" ? "e_meu" : "esta_aqui";
+  registarRespostaPerdido(o.numero, tipo, nome, email, msg);
+  const quem = (n, e) => n + " (" + e + ")";
+  if (tipo === "e_meu") {
+    emailPerdido(o.email, "Perdidos e achados: alguém diz que o " + oQue + " é seu",
+      "Olá " + o.nome + ",\n\n" + quem(nome, email) + " diz que o " + oQue + " que encontraste é seu." + extra +
+      "\n\nResponde a este email para combinar a entrega.\nQuando estiver resolvido, carrega aqui para tirar do site:\n" + PERDIDOS_SITE + "#resolver=" + o.numero + "-" + o.token + "\n\nAPAEF Fão", email, o.foto);
+    emailPerdido(email, "Perdidos e achados: avisámos quem encontrou o " + oQue,
+      "Olá " + nome + ",\n\nAvisámos " + quem(o.nome, o.email) + ", que encontrou o " + oQue + ".\nResponde a este email para combinar a entrega.\n\nAPAEF Fão", o.email, o.foto);
+  } else {
+    emailPerdido(o.email, "Perdidos e achados: alguém tem o " + oQue,
+      "Olá " + o.nome + ",\n\n" + quem(nome, email) + " diz que tem o " + oQue + " que perdeste." + extra +
+      "\n\nResponde a este email para combinar a entrega.\nQuando estiver resolvido, carrega aqui para tirar do site:\n" + PERDIDOS_SITE + "#resolver=" + o.numero + "-" + o.token + "\n\nAPAEF Fão", email, o.foto);
+    emailPerdido(email, "Perdidos e achados: avisámos quem perdeu o " + oQue,
+      "Olá " + nome + ",\n\nAvisámos " + quem(o.nome, o.email) + ", que perdeu o " + oQue + ".\nResponde a este email para combinar a entrega.\n\nAPAEF Fão", o.email, o.foto);
+  }
+  return json({ ok: true });
+}
+
+// Escola (com chave): "Está na escola" num pedido "perdi". Só o pai recebe email.
+function escolaTemPerdido(d) {
+  if (!chavePerdidosOk(d.chave)) return json({ ok: false, erro: "chave" });
+  const t = linhasPerdidos(), o = t.linhas.find(l => Number(l.numero) === Number(d.numero));
+  if (!o || o.pedido !== "perdi" || !abertoPerdido(o)) return json({ ok: false, erro: "numero" });
+  mudarCelula(t, o._l, "na_escola", Utilities.formatDate(new Date(), "Europe/Lisbon", "yyyy-MM-dd"));
+  registarRespostaPerdido(o.numero, "na_escola", "Escola", "", "");
+  const oQue = String(o.tipo) + (o.cor ? " " + o.cor : "") + " (#" + o.numero + ")";
+  if (emailOk(o.email)) emailPerdido(o.email, "Perdidos e achados: o " + oQue + " está na escola",
+    "Olá " + o.nome + ",\n\nA escola diz que tem o " + oQue + " que perdeste. Está na caixa dos perdidos.\nPede-o à funcionária ou procura na caixa à saída.\n\n" +
+    "Quando o tiveres, carrega aqui para tirar do site:\n" + PERDIDOS_SITE + "#resolver=" + o.numero + "-" + o.token + "\n\nAPAEF Fão", null, o.foto);
+  CacheService.getScriptCache().remove("perdidos");
+  return json({ ok: true });
+}
+
+// Escola (chave): entregue / apagado. Quem publicou (token do email): resolvido.
+function mudarPerdido(d) {
+  const t = linhasPerdidos(), o = t.linhas.find(l => Number(l.numero) === Number(d.numero));
+  if (!o) return json({ ok: false, erro: "numero" });
+  let estado;
+  if (d.token) {
+    if (!o.token || String(d.token) !== String(o.token)) return json({ ok: false, erro: "token" });
+    estado = "resolvido";
+  } else {
+    if (!chavePerdidosOk(d.chave)) return json({ ok: false, erro: "chave" });
+    estado = String(d.estado || "");
+    if (["entregue", "apagado"].indexOf(estado) < 0) return json({ ok: false, erro: "estado" });
+  }
+  mudarCelula(t, o._l, "estado", estado);
+  if (estado === "apagado" && o.foto) apagarFotoPerdido(t, o._l, o.foto);
+  CacheService.getScriptCache().remove("perdidos");
+  return json({ ok: true, estado });
+}
+
+function apagarFotoPerdido(t, linha, id) {
+  try { DriveApp.getFileById(String(id)).setTrashed(true); } catch (e) { Logger.log("foto " + id + ": " + e); }
+  mudarCelula(t, linha, "foto", "");
+}
+
+// Lista pública: só pedidos abertos e dentro do prazo. Nunca nome, email nem token.
+function perdidos() {
+  const cache = CacheService.getScriptCache();
+  const guardado = cache.get("perdidos");
+  if (guardado) return JSON.parse(guardado);
+  const hoje = Utilities.formatDate(new Date(), "Europe/Lisbon", "yyyy-MM-dd");
+  const props = PropertiesService.getScriptProperties();
+  if (props.getProperty("perdidos_limpo") !== hoje) {
+    try { limparPerdidos(); } catch (e) { Logger.log("limparPerdidos: " + e); }
+    props.setProperty("perdidos_limpo", hoje);
+  }
+  const lista = linhasPerdidos().linhas
+    .filter(l => Number(l.numero) && abertoPerdido(l) && dataISO(l.sai_a) >= hoje)
+    .map(l => ({ numero: Number(l.numero), data: dataISO(l.data), pedido: String(l.pedido || "encontrei").trim().toLowerCase(),
+      tipo: limpar(l.tipo, 20).toLowerCase(), cor: limpar(l.cor, 30), descricao: limpar(l.descricao, 200),
+      onde: String(l.onde || "").trim().toLowerCase(), foto: String(l.foto || "").trim(), sai_a: dataISO(l.sai_a), na_escola: !!String(l.na_escola || "").trim() }))
+    .sort((a, b) => b.numero - a.numero);
+  const res = { lista, hoje };
+  cache.put("perdidos", JSON.stringify(res), 300);
+  return res;
+}
+
+// Uma vez por dia (chamada por perdidos()): pedidos fora do prazo saem (na escola: "doado"; os outros: "expirado");
+// 30 dias depois, a foto vai para o lixo do Drive.
+function limparPerdidos() {
+  const t = linhasPerdidos();
+  const hoje = new Date(), hojeISO = Utilities.formatDate(hoje, "Europe/Lisbon", "yyyy-MM-dd");
+  const limite = Utilities.formatDate(new Date(hoje.getTime() - PERDIDOS_FOTO_DIAS * 86400000), "Europe/Lisbon", "yyyy-MM-dd");
+  t.linhas.forEach(o => {
+    const sai = dataISO(o.sai_a);
+    if (!sai) return;
+    if (abertoPerdido(o) && sai < hojeISO) mudarCelula(t, o._l, "estado", o.pedido === "encontrei" && naEscola(o) ? "doado" : "expirado");
+    if (o.foto && sai < limite) apagarFotoPerdido(t, o._l, o.foto);
+  });
+}
+
+// Erros dos perdidos voltam ao site como {ok:false, erro:"servidor"} (em vez de uma página de erro).
+function seguroPerdido(fn, dados) {
+  try { return fn(dados); } catch (err) { Logger.log(fn.name + ": " + err); return json({ ok: false, erro: "servidor", detalhe: String(err).slice(0, 200) }); }
 }
