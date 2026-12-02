@@ -52,9 +52,9 @@ const CAMPOS_FORMULARIO = {
   donativo: { folha: "apoiantes", campos: ["quem", "tipo", "oferta", "validade", "voucher", "para", "valor", "nif", "empresaOuParticular", "nome", "onde", "contacto", "angariadoPor", "mostrar"] },
 };
 
-// Jantar de Natal: lugares. Contam adultos e crianças (os bebés vão ao colo, não ocupam lugar).
-const JANTAR_LIMITE = 250;
-const JANTAR_LUGARES = ["adultos", "criancas"];
+// Jantar de Natal: limite de 200 pessoas no total. Contam adultos, crianças e adultos da equipa (os bebés vão ao colo, não contam).
+const JANTAR_LIMITE = 200;
+const JANTAR_LUGARES = ["adultos", "criancas", "ajudantes"];
 function pessoasJantar(linha) {
   return JANTAR_LUGARES.reduce((t, c) => t + (parseInt(linha[c], 10) || 0), 0);
 }

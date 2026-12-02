@@ -123,7 +123,7 @@ const EQUIPA = /(^|[?&])(equipa|ajudantes|trabalhadores)(=|&|$)/.test(location.s
       erro.textContent = "O número de pratos (carne + peixe) tem de ser igual ao de adultos + crianças (" + comem() + ").";
       return;
     }
-    if (livres !== null && lugares() > livres) {
+    if (livres !== null && comem() > livres) {
       erro.textContent = "Só há " + livres + " lugares livres. Tira algumas pessoas, por favor.";
       return;
     }
