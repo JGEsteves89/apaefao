@@ -46,7 +46,7 @@ const EMAIL_AVISOS = "ijimiguel@gmail.com";
 const CAMPOS_FORMULARIO = {
   socio: { folha: "socios", campos: ["aluno", "turma", "encarregado", "telefone", "email", "recibo", "nif", "reciboEmail", "imagem", "rgpd"] },
   // Jantar de Natal 12/12 (jantar.html): uma linha por reserva. A coluna "pago" é a tesoureira que marca.
-  jantar: { folha: "jantar", campos: ["nome", "telefone", "alunos", "adultos", "criancas", "bebes", "carne", "peixe", "alergias", "pagamento", "total", "rgpd", "pago", "notas", "tipo", "ajudantes", "desconto"] },   // tipo/ajudantes/desconto: registo da equipa (?equipa=1), 2/12/2026
+  jantar: { folha: "jantar", campos: ["nome", "telefone", "alunos", "adultos", "criancas", "bebes", "carne", "peixe", "alergias", "pagamento", "total", "rgpd", "pago", "notas", "tipo", "ajudantes", "desconto", "grupo", "com"] },   // tipo = equipa: registo da equipa, funcionários e convidados (?equipa=1): uma linha por pessoa, ajudantes = 1, grupo = quem é, com = quem a registou (2/12/2026)
   sugestao: { folha: "sugestoes", campos: ["tema", "mensagem", "nome", "email", "resposta"] },
   // Quero ajudar (ajudar.html): cada oferta é uma linha na folha "apoiantes" (ver novoApoiante).
   donativo: { folha: "apoiantes", campos: ["quem", "tipo", "oferta", "validade", "voucher", "para", "valor", "nif", "empresaOuParticular", "nome", "onde", "contacto", "angariadoPor", "mostrar"] },
@@ -68,38 +68,70 @@ function lugaresJantar() {
   return { limite: JANTAR_LIMITE, reservados, disponiveis: Math.max(0, JANTAR_LIMITE - reservados) };
 }
 
-// Resumo do jantar (folha "jantar_resumo", refeita a cada reserva): quantas pessoas vamos ter, quem senta, quem ajuda, pratos e dinheiro.
+// Resumo do jantar (folha "jantar_resumo", refeita a cada reserva): quantas pessoas vamos ter, pratos, e a lista de nomes de quem não paga (equipa, funcionários, convidados).
 function resumoJantar() {
   const livro = SpreadsheetApp.getActiveSpreadsheet();
   const aba = livro.getSheetByName("jantar");
   if (!aba || aba.getLastRow() < 2) return;
   const dados = aba.getDataRange().getValues(), cab = dados[0].map(c => String(c).trim());
-  const n = (l, c) => { const i = cab.indexOf(c); return i < 0 ? 0 : (parseInt(l[i], 10) || 0); };
-  const t = { adultos: 0, criancas: 0, bebes: 0, ajudantes: 0, carne: 0, peixe: 0, total: 0, desconto: 0 };
-  dados.slice(1).forEach(l => Object.keys(t).forEach(c => { t[c] += n(l, c); }));
+  const v = (l, c) => { const i = cab.indexOf(c); return i < 0 ? "" : l[i]; };
+  const n = (l, c) => parseInt(v(l, c), 10) || 0;
+  const t = { adultos: 0, criancas: 0, bebes: 0, ajudantes: 0, carne: 0, peixe: 0, total: 0 };
+  const eq = { carne: 0, peixe: 0 }, grupos = {}, nomes = [];
+  dados.slice(1).forEach(l => {
+    Object.keys(t).forEach(c => { t[c] += n(l, c); });
+    if (String(v(l, "tipo")) !== "equipa" || !n(l, "ajudantes")) return;
+    eq.carne += n(l, "carne"); eq.peixe += n(l, "peixe");
+    const g = String(v(l, "grupo") || "sem grupo");
+    grupos[g] = (grupos[g] || 0) + n(l, "ajudantes");
+    nomes.push([String(v(l, "nome")), n(l, "carne") ? "carne" : n(l, "peixe") ? "peixe" : "?", g, String(v(l, "com")), String(v(l, "alergias"))]);
+  });
   const sentados = t.adultos + t.criancas;
   const linhas = [
     ["Resumo do jantar (automático, refeito a cada reserva)", ""],
-    ["Pessoas sentadas (adultos + crianças que pagam)", sentados],
+    ["Pessoas sentadas que pagam (adultos + crianças)", sentados],
     ["   Adultos", t.adultos], ["   Crianças", t.criancas],
     ["Bebés (ao colo, grátis)", t.bebes],
-    ["Adultos da equipa a trabalhar (0 €, além dos sentados)", t.ajudantes],
-    ["TOTAL de pessoas no jantar (sentadas + bebés + equipa)", sentados + t.bebes + t.ajudantes],
+    ["Equipa, funcionários e convidados (não pagam)", t.ajudantes]
+  ].concat(Object.keys(grupos).sort().map(g => ["   " + g, grupos[g]]));
+  const negrito = [linhas.length + 1, linhas.length + 4];
+  linhas.push(
+    ["TOTAL de pessoas no jantar", sentados + t.bebes + t.ajudantes],
     ["Pratos de carne (pá de porco assada)", t.carne], ["Pratos de peixe (bacalhau com natas)", t.peixe],
-    ["TOTAL de pratos (inclui a equipa)", t.carne + t.peixe],
-    ["Dinheiro a receber (€)", t.total],
-    ["Valor da equipa (€, não se paga: 0 €)", t.desconto]
-  ];
+    ["TOTAL de pratos", t.carne + t.peixe],
+    ["   dos quais para quem não paga: carne", eq.carne], ["   dos quais para quem não paga: peixe", eq.peixe],
+    ["Dinheiro a receber (€)", t.total]
+  );
   const r = livro.getSheetByName("jantar_resumo") || livro.insertSheet("jantar_resumo");
   r.clear();
   r.getRange(1, 1, linhas.length, 2).setValues(linhas);
   r.setColumnWidth(1, 420); r.getRange(1, 1, 1, 2).setFontWeight("bold").setBackground("#ebce58");
-  [7, 10].forEach(i => r.getRange(i, 1, 1, 2).setFontWeight("bold"));
+  negrito.forEach(i => r.getRange(i, 1, 1, 2).setFontWeight("bold"));
+  // Lista de nomes de quem não paga (formulário ?equipa=1), ao lado dos números.
+  const lista = [["Quem não paga: nome", "prato", "quem é", "registado por", "observações"]].concat(nomes);
+  r.getRange(1, 4, lista.length, 5).setValues(lista);
+  r.getRange(1, 4, 1, 5).setFontWeight("bold").setBackground("#ebce58");
+  r.setColumnWidth(4, 240);
+}
+
+// Registo da equipa, funcionários e convidados (jantar.html?equipa=1): uma linha por pessoa (nome + prato), sem preços.
+function pessoasEquipaJantar(dados) {
+  const lista = (Array.isArray(dados.pessoas) ? dados.pessoas : []).slice(0, 6)
+    .map(p => ({ nome: limpar(p && p.nome, 80), prato: p && p.prato === "peixe" ? "peixe" : "carne" })).filter(p => p.nome);
+  return lista.map((p, i) => ({
+    evento: "jantar", nome: p.nome, adultos: 0, criancas: 0, bebes: 0, carne: p.prato === "carne" ? 1 : 0, peixe: p.prato === "peixe" ? 1 : 0,
+    alergias: i === 0 ? dados.alergias : "", pagamento: "não paga", total: 0, rgpd: true, tipo: "equipa", ajudantes: 1, desconto: "",
+    grupo: i === 0 ? dados.grupo : "acompanhante", com: i === 0 ? "" : lista[0].nome
+  }));
 }
 
 function guardarFormulario(dados) {
   if ((dados.evento === "socio" || dados.evento === "jantar") && dados.rgpd !== true) return json({ ok: false, erro: "sem rgpd" });
   const f = CAMPOS_FORMULARIO[dados.evento];
+  // Jantar, registo da equipa: uma linha por pessoa.
+  const equipa = dados.evento === "jantar" && dados.tipo === "equipa" ? pessoasEquipaJantar(dados) : null;
+  if (equipa && !equipa.length) return json({ ok: false, erro: "sem pessoas" });
+  if (equipa) dados = equipa[0];
   if (dados.evento === "jantar") dados.notas = lugaresJantar().disponiveis < pessoasJantar(dados) ? "ACIMA DO LIMITE de " + JANTAR_LIMITE + " lugares" : "";
   const valores = f.campos.map(c => limpar(dados[c], c === "mensagem" ? 1500 : c === "oferta" ? 500 : (c === "alergias" || c === "alunos") ? 300 : 120));
   if (dados.evento === "donativo") novoApoiante(dados);
@@ -111,10 +143,11 @@ function guardarFormulario(dados) {
     const cab = ["timestamp"].concat(f.campos), linha1 = aba.getRange(1, 1, 1, cab.length);
     if (dados.evento === "jantar" && linha1.getValues()[0].join("|") !== cab.join("|")) linha1.setValues([cab]);
     aba.appendRow([new Date()].concat(valores.map(semFormula)));
+    if (equipa) equipa.slice(1).forEach(p => aba.appendRow([new Date()].concat(f.campos.map(c => semFormula(limpar(p[c], c === "alergias" ? 300 : 120))))));
     if (dados.evento === "jantar") { try { resumoJantar(); } catch (e) { Logger.log("resumo jantar: " + e); } }
   }
   const assunto = dados.evento === "socio" ? "Nova ficha de sócio: " + valores[0] + " (" + valores[1] + ")"
-    : dados.evento === "jantar" ? (dados.tipo === "equipa" ? "EQUIPA jantar de Natal (" + (parseInt(dados.ajudantes, 10) || 0) + " a trabalhar, 0 €): " : "Reserva jantar de Natal: ") + valores[0] + " (" + valores[10] + " €)" + (valores[8] ? " — ALERGIAS/VEGETARIANO: " + valores[8] : "") + (valores[13] ? " — " + valores[13] : "")
+    : dados.evento === "jantar" ? (equipa ? "Registo no jantar de Natal (não paga, " + equipa.length + (equipa.length === 1 ? " pessoa" : " pessoas") + ": " + equipa.map(p => p.nome + " = " + (p.carne ? "carne" : "peixe")).join("; ") + "): " + valores[17] : "Reserva jantar de Natal: " + valores[0] + " (" + valores[10] + " €)") + (valores[8] ? " — ALERGIAS/VEGETARIANO: " + valores[8] : "") + (valores[13] ? " — " + valores[13] : "")
     : dados.evento === "donativo" ? "Nova oferta: " + valores[9] + " — " + valores[1]
     : "Nova sugestão: " + valores[0];
   let texto = f.campos.map((c, i) => c + ": " + valores[i]).join("\n");

@@ -2,7 +2,7 @@
 // Para fechar as reservas mais cedo: mudar JANTAR_FECHA para a data de hoje. O limite de lugares está no Code.gs (JANTAR_LIMITE).
 const JANTAR_FECHA = new Date("2026-12-10T00:00:00Z"); // fecha no fim de quarta 9/12 (Lisboa = UTC+0 em dezembro)
 const PRECO_ADULTO = 15, PRECO_CRIANCA = 5;
-// Reserva da equipa: apaefao.pt/jantar.html?equipa=1 = o mesmo formulário + linha separada "adultos da equipa a trabalhar" (0 €, não contam nos adultos sentados; tipo = equipa na folha "jantar").
+// Registo da equipa: apaefao.pt/jantar.html?equipa=1 = formulário só para contar (equipa APAEF, funcionários da escola, convidados): nome + prato por pessoa, sem preços. Uma linha por pessoa na folha "jantar" (tipo = equipa).
 const EQUIPA = /(^|[?&])(equipa|ajudantes|trabalhadores)(=|&|$)/.test(location.search);
 
 (function () {
@@ -17,11 +17,13 @@ const EQUIPA = /(^|[?&])(equipa|ajudantes|trabalhadores)(=|&|$)/.test(location.s
   const avisoPratos = document.getElementById("pratos-aviso");
 
   if (EQUIPA) {
-    document.getElementById("reserva-titulo").textContent = "Reserva da equipa";
+    document.getElementById("reserva-titulo").textContent = "Registo da equipa e convidados";
     document.getElementById("equipa-intro").hidden = false;
-    form.querySelectorAll(".so-equipa").forEach(x => { x.hidden = false; });
-    form.querySelector(".rotulo-adultos").textContent = "Adultos sentados";
-    document.title = "Reserva da equipa · Jantar de Natal · APAEF Fão";
+    document.querySelectorAll(".so-normal").forEach(x => { x.hidden = true; x.classList.add("escondido-equipa"); });
+    document.title = "Registo da equipa · Jantar de Natal · APAEF Fão";
+    form.hidden = true;
+    registoEquipa();
+    return;
   }
 
   if (new Date() >= JANTAR_FECHA) {
@@ -53,10 +55,9 @@ const EQUIPA = /(^|[?&])(equipa|ajudantes|trabalhadores)(=|&|$)/.test(location.s
     c.querySelector(".menos").addEventListener("click", () => mudar(-1));
     c.querySelector(".mais").addEventListener("click", () => mudar(1));
   });
-  const desconto = () => EQUIPA ? conta.ajudantes * PRECO_ADULTO : 0; // só para o resumo: o que a equipa pagaria (a equipa paga 0 €)
   const valor = () => conta.adultos * PRECO_ADULTO + conta.criancas * PRECO_CRIANCA;
   const lugares = () => conta.adultos + conta.criancas; // sentados; os bebés vão ao colo
-  const comem = () => lugares() + (EQUIPA ? conta.ajudantes : 0); // a equipa também come: um prato cada
+  const comem = () => lugares(); // um prato por pessoa sentada
   const pratos = () => conta.carne + conta.peixe;
 
   // Lugares: limite menos os já reservados (Apps Script ?acao=jantar, conta a folha "jantar").
@@ -95,12 +96,10 @@ const EQUIPA = /(^|[?&])(equipa|ajudantes|trabalhadores)(=|&|$)/.test(location.s
   function atualizar() {
     const v = valor() + " €";
     document.getElementById("total").textContent = v;
-    document.getElementById("total-desconto").textContent = EQUIPA && conta.ajudantes ? "(+ " + conta.ajudantes + " da equipa a 0 €)" : "";
-    form.querySelectorAll('input[name="pagamento"]').forEach(x => { x.required = valor() > 0; });
     form.querySelectorAll(".pagar-info .valor").forEach(b => { b.textContent = v; });
     const falta = comem() - pratos();
     avisoPratos.textContent = !comem() ? "" : falta > 0 ? "Falta escolher " + falta + (falta === 1 ? " prato." : " pratos.")
-      : falta < 0 ? "Há " + (-falta) + " prato(s) a mais: são " + comem() + " pessoas (adultos + crianças" + (EQUIPA ? " + equipa" : "") + ")." : "Pratos certos.";
+      : falta < 0 ? "Há " + (-falta) + " prato(s) a mais: são " + comem() + " pessoas (adultos + crianças)." : "Pratos certos.";
     const quem = form.nome.value.trim() || "O teu nome";
     ref.textContent = "JANTAR " + quem;
     mail.href = "mailto:apaefao@gmail.com?subject=" + encodeURIComponent("Comprovativo jantar de Natal " + quem);
@@ -121,7 +120,7 @@ const EQUIPA = /(^|[?&])(equipa|ajudantes|trabalhadores)(=|&|$)/.test(location.s
       return;
     }
     if (pratos() !== comem()) {
-      erro.textContent = "O número de pratos (carne + peixe) tem de ser igual ao de adultos + crianças" + (EQUIPA ? " + equipa" : "") + " (" + comem() + ").";
+      erro.textContent = "O número de pratos (carne + peixe) tem de ser igual ao de adultos + crianças (" + comem() + ").";
       return;
     }
     if (livres !== null && lugares() > livres) {
@@ -139,10 +138,7 @@ const EQUIPA = /(^|[?&])(equipa|ajudantes|trabalhadores)(=|&|$)/.test(location.s
     dados.alunos = listaAlunos();
     dados.rgpd = form.rgpd.checked;
     dados.total = valor();
-    dados.tipo = EQUIPA ? "equipa" : "sentado";
-    dados.ajudantes = EQUIPA ? conta.ajudantes : 0;
-    dados.desconto = desconto();
-    if (valor() === 0) dados.pagamento = "nada a pagar (equipa)";
+    dados.tipo = "sentado";
 
     const botao = form.querySelector("button[type=submit]");
     botao.disabled = true; botao.textContent = "A enviar…";
@@ -154,10 +150,8 @@ const EQUIPA = /(^|[?&])(equipa|ajudantes|trabalhadores)(=|&|$)/.test(location.s
       return;
     }
     document.getElementById("total-ok").textContent = valor() + " €";
-    document.getElementById("ok-normal").hidden = valor() === 0;
-    document.getElementById("ok-equipa").hidden = valor() !== 0;
-    // O mesmo bloco de pagamento fica visível depois de enviar (se não há nada a pagar, não há bloco).
-    const info = valor() === 0 ? null : form.querySelector('.pagar-info[data-para="' + form.pagamento.value + '"]');
+    // O mesmo bloco de pagamento fica visível depois de enviar.
+    const info = form.querySelector('.pagar-info[data-para="' + form.pagamento.value + '"]');
     if (info) ok.after(info);
     form.hidden = true;
     ok.hidden = false;
@@ -165,4 +159,53 @@ const EQUIPA = /(^|[?&])(equipa|ajudantes|trabalhadores)(=|&|$)/.test(location.s
     confetti();
     if (!MODO_TESTE) setTimeout(verLugares, 3000);
   });
+
+  // Registo da equipa (?equipa=1): nome + grupo + prato; "+ Levo mais alguém" junta outra pessoa (nome + prato). Sem preços.
+  function registoEquipa() {
+    const fe = document.getElementById("form-equipa");
+    const erroE = fe.querySelector(".erro-form");
+    const caixa = document.getElementById("acompanhantes");
+    let n = 0;
+    if (new Date() >= JANTAR_FECHA) { document.getElementById("jantar-fechado").hidden = false; return; }
+    fe.hidden = false;
+    document.getElementById("mais-pessoa").addEventListener("click", () => {
+      if (caixa.children.length >= 5) return;
+      n++;
+      const d = document.createElement("div");
+      d.className = "acompanhante";
+      d.innerHTML = '<div class="campos"><label class="largo">Nome de quem vai contigo<input class="f-nome" required maxlength="80" autocomplete="off"></label></div>'
+        + '<fieldset class="escolha"><legend>Prato desta pessoa</legend>'
+        + '<label><input type="radio" name="prato' + n + '" value="carne" required> Carne: pá de porco assada</label>'
+        + '<label><input type="radio" name="prato' + n + '" value="peixe"> Peixe: bacalhau com natas</label></fieldset>'
+        + '<button type="button" class="tirar-aluno">Tirar esta pessoa</button>';
+      d.querySelector(".tirar-aluno").addEventListener("click", () => d.remove());
+      caixa.append(d);
+      d.querySelector(".f-nome").focus();
+    });
+    fe.addEventListener("submit", async e => {
+      e.preventDefault();
+      erroE.textContent = "";
+      if (!fe.checkValidity()) {
+        erroE.textContent = fe.rgpd.checked ? "Falta preencher alguma coisa (nome, quem és ou o prato)." : "Falta preencher alguma coisa, e aceitar a última caixa.";
+        fe.reportValidity();
+        return;
+      }
+      const prato = x => (x.querySelector('input[type="radio"][name^="prato"]:checked') || {}).value;
+      const pessoas = [{ nome: fe.nome.value.trim(), prato: fe.prato0.value }]
+        .concat([...caixa.children].map(d => ({ nome: d.querySelector(".f-nome").value.trim(), prato: prato(d) })));
+      const dados = { tipo: "equipa", nome: fe.nome.value.trim(), grupo: fe.grupo.value, pessoas: pessoas, alergias: fe.alergias.value, rgpd: true };
+      const botao = fe.querySelector("button[type=submit]");
+      botao.disabled = true; botao.textContent = "A enviar…";
+      const enviado = await enviar("jantar", dados);
+      botao.disabled = false; botao.textContent = "Registar";
+      if (!enviado) { erroE.textContent = "Não conseguimos enviar. Tenta outra vez, ou escreve para apaefao@gmail.com."; return; }
+      document.getElementById("ok-normal").hidden = true;
+      document.getElementById("ok-equipa").hidden = false;
+      document.getElementById("ok-equipa").textContent = "O registo chegou: " + pessoas.length + (pessoas.length === 1 ? " pessoa" : " pessoas") + ". Não há nada a pagar. Até dia 12!";
+      fe.hidden = true;
+      ok.hidden = false;
+      ok.focus();
+      confetti();
+    });
+  }
 })();

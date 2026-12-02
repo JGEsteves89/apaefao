@@ -46,6 +46,7 @@
     .alergenos-botao { width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid #d9c9a3; background: #fff; font-size: 17px; line-height: 1; padding: 0; cursor: pointer; display: grid; place-items: center; }
     .alergenos-botao[aria-expanded="true"] { border-color: #1f1a14; }
     .alergenos-texto { position: absolute; left: 0; top: 38px; z-index: 5; width: max-content; max-width: 260px; background: #1f1a14; color: #fff; font: 600 14px/1.35 "Nunito", sans-serif; padding: 8px 12px; border-radius: 10px; }
+    .acompanhante { border-top: 1px solid #e5d8b8; padding-top: 12px; margin-top: 4px; }
     .lugares { margin: 0 0 16px; }
     .lugares p { margin: 0 0 6px; font-size: 1.1em; }
     .lugares-barra { height: 14px; border: 1.5px solid #1f1a14; border-radius: 999px; background: #fff; overflow: hidden; }
@@ -97,15 +98,15 @@
       <p class="intro">Sábado, <b>12 de dezembro, às 19h00</b>, na Escola Básica de Fão. Um convívio entre a escola e as famílias.</p>
     </div>
 
-    <img class="cartaz-jantar" src="img/jantar-natal-2026-cartaz.jpg" alt="Cartaz do Jantar de Natal: 12 de dezembro, 19h00. Adultos 15 €, crianças 5 €. Sopa, prato, bebida e sobremesa." width="842" height="1191" style="display:block;max-width:420px;width:100%;height:auto;margin:0 auto 24px;border-radius:12px">
+    <img class="cartaz-jantar so-normal" src="img/jantar-natal-2026-cartaz.jpg" alt="Cartaz do Jantar de Natal: 12 de dezembro, 19h00. Adultos 15 €, crianças 5 €. Sopa, prato, bebida e sobremesa." width="842" height="1191" style="display:block;max-width:420px;width:100%;height:auto;margin:0 auto 24px;border-radius:12px">
 
-    <ol class="passos anima">
+    <ol class="passos anima so-normal">
       <li style="--i:0"><span class="passo-num">1</span><div><b>Reserva aqui</b><span>Demora 2 minutos.</span></div></li>
       <li style="--i:1"><span class="passo-num">2</span><div><b>Paga</b><span>Por transferência, ou em envelope ao professor.</span></div></li>
       <li style="--i:2"><span class="passo-num">3</span><div><b>Lugar garantido!</b><span>A reserva fica confirmada quando pagares.</span></div></li>
     </ol>
 
-    <section>
+    <section class="so-normal">
       <h2>Preços</h2>
       <ul class="lista-regras">
         <li><b>Adultos: 15 €</b> · <b>Crianças: 5 €</b> (dos 3 aos 12 anos)</li>
@@ -117,12 +118,41 @@
 
     <section id="reserva">
       <h2 id="reserva-titulo">Reserva</h2>
-      <p id="equipa-intro" class="intro" hidden><b>Reserva da equipa.</b> É a reserva normal, com uma linha a mais. Adultos sentados pagam 15 €. Adultos da equipa a trabalhar pagam 0 €. São duas linhas separadas: põe cada pessoa só numa delas.</p>
-      <div class="lugares" hidden>
+      <p id="equipa-intro" class="intro" hidden>Para a <b>equipa da APAEF, os funcionários da escola e os convidados</b>. Serve só para contarmos as pessoas e os pratos. <b>Não há nada a pagar aqui.</b></p>
+      <div class="lugares so-normal" hidden>
         <p><b class="lugares-livres"></b> de <b class="lugares-limite">200</b> lugares ainda livres</p>
         <div class="lugares-barra" aria-hidden="true"><span></span></div>
       </div>
       <p id="jantar-fechado" class="intro" hidden>As reservas já fecharam. Dúvidas? Escreve para <a href="mailto:apaefao@gmail.com">apaefao@gmail.com</a>.</p>
+      <form id="form-equipa" class="formulario" novalidate hidden>
+        <div class="campos">
+          <label class="largo">O teu nome
+            <input name="nome" required maxlength="80" autocomplete="name">
+          </label>
+        </div>
+        <fieldset class="escolha">
+          <legend>És…</legend>
+          <label><input type="radio" name="grupo" value="membro APAEF" required> Membro da APAEF</label>
+          <label><input type="radio" name="grupo" value="funcionário da escola"> Funcionário/a da escola</label>
+          <label><input type="radio" name="grupo" value="convidado"> Convidado/a</label>
+        </fieldset>
+        <fieldset class="escolha">
+          <legend>O teu prato</legend>
+          <label><input type="radio" name="prato0" value="carne" required> Carne: pá de porco assada</label>
+          <label><input type="radio" name="prato0" value="peixe"> Peixe: bacalhau com natas</label>
+        </fieldset>
+        <div id="acompanhantes"></div>
+        <button type="button" class="botao botao-mais" id="mais-pessoa">+ Levo mais alguém</button>
+        <p class="pequeno">Todos os pratos têm sopa, bebida e sobremesa.</p>
+        <div class="campos">
+          <label class="largo">Observações: alergias, vegetarianos ou outro pedido (opcional)
+            <textarea name="alergias" rows="2" maxlength="300"></textarea>
+          </label>
+        </div>
+        <label class="check"><input type="checkbox" name="rgpd" required> <span>Aceito que a APAEF guarde estes dados só para gerir o jantar. Depois do jantar, são apagados.</span></label>
+        <p class="erro-form" role="alert"></p>
+        <button class="botao botao-grande" type="submit">Registar</button>
+      </form>
       <form id="form-jantar" class="formulario" novalidate>
         <div class="campos">
           <label>O teu nome
@@ -159,10 +189,9 @@
 
         <fieldset class="pessoas">
           <legend>Quantas pessoas?</legend>
-          <div class="pessoa so-normal"><span><b class="rotulo-adultos">Adultos</b> 15 €</span><span class="conta-pessoas"><button type="button" class="menos" aria-label="Menos">−</button><output data-campo="adultos">0</output><button type="button" class="mais" aria-label="Mais">+</button></span></div>
-          <div class="pessoa so-equipa" hidden><span><b>Adultos da equipa a trabalhar</b> 0 € <small>(não contam nos adultos acima)</small></span><span class="conta-pessoas"><button type="button" class="menos" aria-label="Menos">−</button><output data-campo="ajudantes">0</output><button type="button" class="mais" aria-label="Mais">+</button></span></div>
-          <div class="pessoa so-normal"><span><b>Crianças</b> 5 € <small>(3 a 12 anos)</small></span><span class="conta-pessoas"><button type="button" class="menos" aria-label="Menos">−</button><output data-campo="criancas">0</output><button type="button" class="mais" aria-label="Mais">+</button></span></div>
-          <div class="pessoa so-normal"><span><b>Bebés</b> grátis <small>(até 2 anos)</small></span><span class="conta-pessoas"><button type="button" class="menos" aria-label="Menos">−</button><output data-campo="bebes">0</output><button type="button" class="mais" aria-label="Mais">+</button></span></div>
+          <div class="pessoa"><span><b>Adultos</b> 15 €</span><span class="conta-pessoas"><button type="button" class="menos" aria-label="Menos">−</button><output data-campo="adultos">0</output><button type="button" class="mais" aria-label="Mais">+</button></span></div>
+          <div class="pessoa"><span><b>Crianças</b> 5 € <small>(3 a 12 anos)</small></span><span class="conta-pessoas"><button type="button" class="menos" aria-label="Menos">−</button><output data-campo="criancas">0</output><button type="button" class="mais" aria-label="Mais">+</button></span></div>
+          <div class="pessoa"><span><b>Bebés</b> grátis <small>(até 2 anos)</small></span><span class="conta-pessoas"><button type="button" class="menos" aria-label="Menos">−</button><output data-campo="bebes">0</output><button type="button" class="mais" aria-label="Mais">+</button></span></div>
         </fieldset>
 
         <fieldset class="pessoas">
@@ -171,7 +200,7 @@
           <div class="pessoa"><span><b>Peixe:</b> bacalhau com natas <span class="alergenos-lista"><span class="alergenos"><button type="button" class="alergenos-botao" aria-expanded="false" aria-label="Peixe" title="Peixe">🐟</button><span class="alergenos-texto" role="tooltip" hidden>Peixe</span></span><span class="alergenos"><button type="button" class="alergenos-botao" aria-expanded="false" aria-label="Leite" title="Leite">🥛</button><span class="alergenos-texto" role="tooltip" hidden>Leite</span></span><span class="alergenos"><button type="button" class="alergenos-botao" aria-expanded="false" aria-label="Glúten" title="Glúten">🌾</button><span class="alergenos-texto" role="tooltip" hidden>Glúten</span></span></span></span><span class="conta-pessoas"><button type="button" class="menos" aria-label="Menos">−</button><output data-campo="peixe">0</output><button type="button" class="mais" aria-label="Mais">+</button></span></div>
           <p class="pequeno" id="pratos-aviso"></p>
           <p class="pequeno">Todos os pratos têm sopa, bebida e sobremesa. Os ícones são os alergénios: toca para ver o nome.</p>
-          <p class="total-jantar">Total: <b id="total">0 €</b> <small id="total-desconto"></small></p>
+          <p class="total-jantar">Total: <b id="total">0 €</b></p>
         </fieldset>
 
         <div class="campos">
@@ -180,7 +209,7 @@
           </label>
         </div>
 
-        <fieldset class="escolha so-normal">
+        <fieldset class="escolha">
           <legend>Como vais pagar?</legend>
           <label><input type="radio" name="pagamento" value="transferência" required> Transferência</label>
           <label><input type="radio" name="pagamento" value="envelope"> Envelope ao professor</label>
@@ -210,7 +239,7 @@
         <img class="mascote mascote-salta" src="img/mascote/salta-natal.webp" alt="A Lumi, a flor da APAEF, a saltar com um gorro de Pai Natal" width="500" height="500" loading="lazy">
         <h3>Obrigado!</h3>
         <p id="ok-normal">A reserva chegou. O lugar fica garantido quando pagares <b id="total-ok"></b>.</p>
-        <p id="ok-equipa" hidden>A reserva chegou. Não há nada a pagar. Obrigado por ajudares!</p>
+        <p id="ok-equipa" hidden>O registo chegou. Não há nada a pagar. Até dia 12!</p>
         <p id="lembrete-ok"></p>
       </div>
     </section>
@@ -236,7 +265,7 @@
   <script src="js/config.js"></script>
   <script src="js/comum.js?v=20261120b"></script>
   <script src="js/lumi-cenas.js"></script>
-  <script src="js/jantar.js"></script>
+  <script src="js/jantar.js?v=20261202c"></script>
   <!-- Contador de visitas (GoatCounter: sem cookies) -->
   <script data-goatcounter="https://apaefao.goatcounter.com/count"
           async src="//gc.zgo.at/count.js"></script>
