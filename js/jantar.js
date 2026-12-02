@@ -10,6 +10,34 @@ const MODO = CONVIDADOS
   ? { titulo: "Registo dos convidados", intro: "Para os <b>convidados</b> da APAEF. Diz o teu nome e o prato. Se levas alguém, junta essa pessoa. <b>Não há nada a pagar.</b>", grupo: "convidado", grupoExtra: "acompanhante de convidado", botao: "+ Levo um convidado", nomeExtra: "Nome de quem vai contigo", max: 1 }
   : { titulo: "Registo de quem trabalha", intro: "Para quem vai <b>trabalhar no jantar</b>. Serve só para contarmos as pessoas e os pratos. Podes registar outros trabalhadores aqui também. <b>Não há nada a pagar.</b>", grupo: "trabalhador", grupoExtra: "trabalhador", botao: "+ Junta outro trabalhador", nomeExtra: "Nome do trabalhador", max: 9 };
 
+// Envia ao Apps Script e lê a resposta: o servidor recusa se já não há lugares ("esgotado") ou se passou o prazo ("fechado").
+async function enviarJantar(dados) {
+  if (MODO_TESTE) return { ok: await enviar("jantar", dados) };
+  try {
+    const res = await fetch(ENDPOINT, { method: "POST", body: JSON.stringify(Object.assign({ evento: "jantar", enviadoEm: new Date().toISOString() }, dados)) });
+    return await res.json();
+  } catch (e) {
+    return { ok: false, erro: "rede" };
+  }
+}
+// Fecha o formulário com o aviso certo.
+function fecharJantar(f, esgotado) {
+  f.hidden = true;
+  const aviso = document.getElementById("jantar-fechado");
+  aviso.textContent = esgotado ? "Esgotado! Já não há lugares. Obrigado a todos." : "As inscrições já fecharam (o prazo era domingo, 6 de dezembro). Dúvidas? Escreve para apaefao@gmail.com.";
+  aviso.hidden = false;
+}
+// Erro do envio: mostra a mensagem certa (e fecha o formulário se esgotou ou passou o prazo).
+function erroJantar(r, f, caixaErro) {
+  if (r.erro === "fechado") return fecharJantar(f, false);
+  if (r.erro === "esgotado") {
+    if (!r.disponiveis) return fecharJantar(f, true);
+    caixaErro.textContent = "Já só há " + r.disponiveis + (r.disponiveis === 1 ? " lugar livre" : " lugares livres") + ". Tira algumas pessoas, por favor.";
+    return;
+  }
+  caixaErro.textContent = "Não conseguimos enviar. Tenta outra vez, ou escreve para apaefao@gmail.com.";
+}
+
 (function () {
   avisoTeste();
   aoAparecer();
@@ -32,10 +60,7 @@ const MODO = CONVIDADOS
     return;
   }
 
-  if (new Date() >= JANTAR_FECHA) {
-    form.hidden = true;
-    document.getElementById("jantar-fechado").hidden = false;
-  }
+  if (new Date() >= JANTAR_FECHA) fecharJantar(form, false);
 
   // Alunos: nome + sala; "+ Outro aluno" junta mais uma linha.
   const alunos = document.getElementById("alunos");
@@ -78,12 +103,8 @@ const MODO = CONVIDADOS
       caixa.querySelector(".lugares-limite").textContent = r.limite;
       caixa.querySelector(".lugares-barra span").style.width = Math.round(100 * r.reservados / r.limite) + "%";
       caixa.hidden = false;
-      if (livres <= 0) {
-        form.hidden = true;
-        const f = document.getElementById("jantar-fechado");
-        f.textContent = "Esgotado! Já não há lugares. Obrigado a todos.";
-        f.hidden = false;
-      }
+      if (r.fechado) fecharJantar(form, false);
+      else if (livres <= 0) fecharJantar(form, true);
     } catch (e) { /* sem ligação: o formulário continua a funcionar */ }
   }
   if (!form.hidden && !MODO_TESTE) verLugares();
@@ -148,13 +169,10 @@ const MODO = CONVIDADOS
 
     const botao = form.querySelector("button[type=submit]");
     botao.disabled = true; botao.textContent = "A enviar…";
-    const enviado = await enviar("jantar", dados);
+    const r = await enviarJantar(dados);
     botao.disabled = false; botao.textContent = "Reservar";
 
-    if (!enviado) {
-      erro.textContent = "Não conseguimos enviar. Tenta outra vez, ou escreve para apaefao@gmail.com.";
-      return;
-    }
+    if (!r.ok) { erroJantar(r, form, erro); return; }
     document.getElementById("total-ok").textContent = valor() + " €";
     // O mesmo bloco de pagamento fica visível depois de enviar.
     const info = form.querySelector('.pagar-info[data-para="' + form.pagamento.value + '"]');
@@ -172,8 +190,13 @@ const MODO = CONVIDADOS
     const erroE = fe.querySelector(".erro-form");
     const caixa = document.getElementById("acompanhantes");
     let n = 0;
-    if (new Date() >= JANTAR_FECHA) { document.getElementById("jantar-fechado").hidden = false; return; }
+    if (new Date() >= JANTAR_FECHA) { fecharJantar(fe, false); return; }
     fe.hidden = false;
+    // Ao abrir: se já não há lugares ou passou o prazo, fecha logo.
+    if (!MODO_TESTE) fetch(ENDPOINT + "?acao=jantar", { signal: AbortSignal.timeout(15000) }).then(r => r.json()).then(r => {
+      if (r.fechado) fecharJantar(fe, false);
+      else if (typeof r.disponiveis === "number" && r.disponiveis <= 0) fecharJantar(fe, true);
+    }).catch(() => {});
     const mais = document.getElementById("mais-pessoa");
     mais.textContent = MODO.botao;
     const verMais = () => { mais.hidden = caixa.children.length >= MODO.max; };
@@ -206,9 +229,9 @@ const MODO = CONVIDADOS
       const dados = { tipo: CONVIDADOS ? "convidado" : "equipa", nome: fe.nome.value.trim(), grupo: MODO.grupo, grupoExtra: MODO.grupoExtra, pessoas: pessoas, alergias: fe.alergias.value, rgpd: true };
       const botao = fe.querySelector("button[type=submit]");
       botao.disabled = true; botao.textContent = "A enviar…";
-      const enviado = await enviar("jantar", dados);
+      const r = await enviarJantar(dados);
       botao.disabled = false; botao.textContent = "Registar";
-      if (!enviado) { erroE.textContent = "Não conseguimos enviar. Tenta outra vez, ou escreve para apaefao@gmail.com."; return; }
+      if (!r.ok) { erroJantar(r, fe, erroE); return; }
       document.getElementById("ok-normal").hidden = true;
       document.getElementById("ok-equipa").hidden = false;
       document.getElementById("ok-equipa").textContent = "O registo chegou: " + pessoas.length + (pessoas.length === 1 ? " pessoa" : " pessoas") + ". Não há nada a pagar. Até dia 12!";

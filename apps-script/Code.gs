@@ -54,6 +54,7 @@ const CAMPOS_FORMULARIO = {
 
 // Jantar de Natal: limite de 200 pessoas no total. Contam adultos, crianças e adultos da equipa (os bebés vão ao colo, não contam).
 const JANTAR_LIMITE = 200;
+const JANTAR_FECHA = new Date("2026-12-07T00:00:00Z"); // inscrições fecham no fim de domingo 6/12 (Lisboa = UTC+0). Igual em js/jantar.js.
 const JANTAR_LUGARES = ["adultos", "criancas", "ajudantes"];
 function pessoasJantar(linha) {
   return JANTAR_LUGARES.reduce((t, c) => t + (parseInt(linha[c], 10) || 0), 0);
@@ -65,7 +66,7 @@ function lugaresJantar() {
     const [cab, ...linhas] = aba.getDataRange().getValues();
     linhas.forEach(l => { const o = {}; cab.forEach((c, i) => { o[c] = l[i]; }); reservados += pessoasJantar(o); });
   }
-  return { limite: JANTAR_LIMITE, reservados, disponiveis: Math.max(0, JANTAR_LIMITE - reservados) };
+  return { limite: JANTAR_LIMITE, reservados, disponiveis: Math.max(0, JANTAR_LIMITE - reservados), fechado: new Date() >= JANTAR_FECHA };
 }
 
 // Resumo do jantar (folha "jantar_resumo", refeita a cada reserva): quantas pessoas vamos ter, pratos, e a lista de nomes de quem não paga (equipa, funcionários, convidados).
@@ -127,12 +128,27 @@ function pessoasEquipaJantar(dados) {
 
 function guardarFormulario(dados) {
   if ((dados.evento === "socio" || dados.evento === "jantar") && dados.rgpd !== true) return json({ ok: false, erro: "sem rgpd" });
+  // Jantar: uma reserva de cada vez (para não passar o limite), e recusa depois do prazo ou sem lugares (2/12/2026).
+  if (dados.evento === "jantar") {
+    if (new Date() >= JANTAR_FECHA) return json({ ok: false, erro: "fechado" });
+    const lock = LockService.getScriptLock();
+    lock.waitLock(30000);
+    try { return guardarFormularioJantar(dados); } finally { lock.releaseLock(); }
+  }
+  return guardarFormularioJantar(dados);
+}
+function guardarFormularioJantar(dados) {
   const f = CAMPOS_FORMULARIO[dados.evento];
   // Jantar, registo da equipa: uma linha por pessoa.
   const equipa = dados.evento === "jantar" && (dados.tipo === "equipa" || dados.tipo === "convidado") ? pessoasEquipaJantar(dados) : null;
   if (equipa && !equipa.length) return json({ ok: false, erro: "sem pessoas" });
+  if (dados.evento === "jantar") {
+    const livres = lugaresJantar().disponiveis;
+    const precisa = equipa ? equipa.length : pessoasJantar(dados);
+    if (precisa > livres) return json({ ok: false, erro: "esgotado", disponiveis: livres });
+  }
   if (equipa) dados = equipa[0];
-  if (dados.evento === "jantar") dados.notas = lugaresJantar().disponiveis < pessoasJantar(dados) ? "ACIMA DO LIMITE de " + JANTAR_LIMITE + " lugares" : "";
+  if (dados.evento === "jantar") dados.notas = "";
   const valores = f.campos.map(c => limpar(dados[c], c === "mensagem" ? 1500 : c === "oferta" ? 500 : (c === "alergias" || c === "alunos") ? 300 : 120));
   if (dados.evento === "donativo") novoApoiante(dados);
   else {
