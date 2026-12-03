@@ -110,7 +110,7 @@ function cartaoDoc(d) {
   if (!caixa) return;
   const q = new URLSearchParams(location.search);
   const post = dados => fetch(ENDPOINT, { method: "POST", body: JSON.stringify(dados), signal: AbortSignal.timeout(30000) }).then(r => r.json());
-  const cartao = html => { caixa.innerHTML = `<section class="convoca anima visivel">${html}</section>`; };
+  const cartao = html => { caixa.innerHTML = `<section class="convoca">${html}</section>`; };
 
   if (q.get("sair") === "1") {
     cartao("<h2>A tratar do teu pedido…</h2>");

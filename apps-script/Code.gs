@@ -26,6 +26,7 @@ function doPost(e) {
   if (dados.evento === "tarefa") return seguroPerdido(mudarTarefa, dados);
   if (dados.evento === "alerta_inscrever") return seguroPerdido(inscreverAlerta, dados);
   if (dados.evento === "alerta_sair") return seguroPerdido(sairAlerta, dados);
+  if (dados.evento === "alertas_temporizador") return seguroPerdido(temporizadorAlertas, dados);
   limparCache();
   if (dados.evento === "votacao") return guardarVoto(dados);
   if (dados.evento === "responsavel") return guardarResponsavel(dados);
@@ -2111,4 +2112,14 @@ function instalarAlertas() {
 }
 function pararAlertas() {
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === "verificarAlertas").forEach(t => ScriptApp.deleteTrigger(t));
+}
+
+// Instalar/parar o temporizador sem abrir o editor (com a chave da aba "config", como as tarefas). dados.acao: "instalar" | "parar" | "ver" | "correr".
+function temporizadorAlertas(d) {
+  if (!chavePerdidosOk(d.chave)) return json({ ok: false, erro: "chave" });
+  if (d.acao === "correr") { const antes = MailApp.getRemainingDailyQuota(); verificarAlertas(); return json({ ok: true, correu: true, emails_enviados_agora: antes - MailApp.getRemainingDailyQuota(), restam_hoje: MailApp.getRemainingDailyQuota() }); }   // o mesmo que o temporizador faz
+  if (d.acao === "instalar") instalarAlertas();
+  else if (d.acao === "parar") pararAlertas();
+  const n = ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === "verificarAlertas").length;
+  return json({ ok: true, temporizadores: n });
 }
