@@ -24,6 +24,8 @@ function doPost(e) {
   if (dados.evento === "perdido_escola") return seguroPerdido(escolaTemPerdido, dados);
   if (dados.evento === "tarefas") return seguroPerdido(listaTarefas, dados);
   if (dados.evento === "tarefa") return seguroPerdido(mudarTarefa, dados);
+  if (dados.evento === "alerta_inscrever") return seguroPerdido(inscreverAlerta, dados);
+  if (dados.evento === "alerta_sair") return seguroPerdido(sairAlerta, dados);
   limparCache();
   if (dados.evento === "votacao") return guardarVoto(dados);
   if (dados.evento === "responsavel") return guardarResponsavel(dados);
@@ -727,6 +729,7 @@ function siteLinhas(nome) {
       o[c] = String(v);
     });
     if (o.publicar === false) return null;
+    delete o.avisar; delete o.avisado;   // alertas por email: só para a equipa
     return o;
   }).filter(Boolean);
 }
@@ -864,6 +867,8 @@ const NOTAS = {
     ficheiro: "Ficheiro (docs/…) ou link para o documento.",
     destaque: "sim = aparece em destaque na página inicial.",
     rascunho: "sim = ainda não é a versão final.",
+    avisar: "sim = enviar UM email de alerta aos subscritores (corre de 10 em 10 minutos). Só com este visto e \"avisado\" vazio.",
+    avisado: "Preenchido sozinho com a hora do envio. Não escrever. Vazio = ainda não avisou. Apagar para avisar outra vez.",
     inicio: "Calendário: 1.º dia da atividade (AAAA-MM-DD). Vazio + 'mes' = dia a definir.",
     mes: "Calendário: só o mês (AAAA-MM), quando ainda não há dia. Ex.: 2027-01",
     curto: "Calendário: nome curto para a grelha (opcional)."
@@ -1963,4 +1968,147 @@ function mudarTarefa(d) {
     }
     return json({ ok: false, erro: "op" });
   } finally { lock.releaseLock(); }
+}
+
+
+// ---------- Alertas por email (teste da equipa, 3/12/2026) ----------
+// Pais deixam o email num formulário escondido (documentos.html?alertas=1). Quando a equipa põe "sim" em
+// "avisar" numa linha da folha "documentos", um temporizador (de 10 em 10 minutos) manda UM email a cada
+// subscritor e escreve a hora em "avisado". Uma linha nunca é avisada duas vezes.
+// Folha "alertas_subscritores": email, data, estado, codigo (código secreto do link para sair). Nada mais.
+// Folha "alertas_registo": o que cada envio fez (sem emails).
+// Definições na folha "config": alertas_nome (nome do remetente, por defeito "APAEF"), alertas_responder (opcional).
+// Instalar o temporizador: correr instalarAlertas() uma vez no editor. Parar: correr pararAlertas().
+const ALERTAS_ABA = "alertas_subscritores";
+const ALERTAS_CAB = ["email", "data", "estado", "codigo"];
+const ALERTAS_REGISTO = "alertas_registo";
+const ALERTAS_FOLHAS = ["documentos"];      // agenda e calendario: mais tarde
+const ALERTAS_MAX = 300;                    // máximo de subscritores
+const ALERTAS_RESERVA = 15;                 // mails que ficam sempre livres para os outros avisos do site
+const ALERTAS_SITE = "https://apaefao.pt/";
+
+function abaAlertas() {
+  const livro = SpreadsheetApp.getActiveSpreadsheet();
+  let aba = livro.getSheetByName(ALERTAS_ABA);
+  if (!aba) { aba = livro.insertSheet(ALERTAS_ABA); aba.appendRow(ALERTAS_CAB); aba.setFrozenRows(1); }
+  return aba;
+}
+function abaRegistoAlertas() {
+  const livro = SpreadsheetApp.getActiveSpreadsheet();
+  let aba = livro.getSheetByName(ALERTAS_REGISTO);
+  if (!aba) { aba = livro.insertSheet(ALERTAS_REGISTO); aba.appendRow(["quando", "folha", "id", "titulo", "enviados", "falhas", "nota"]); aba.setFrozenRows(1); }
+  return aba;
+}
+function agoraLisboa() { return Utilities.formatDate(new Date(), "Europe/Lisbon", "yyyy-MM-dd HH:mm"); }
+
+// Site: pessoa pede alertas.
+function inscreverAlerta(d) {
+  if (d.site_web) return json({ ok: true });
+  const email = limpar(d.email, 120).toLowerCase();
+  if (!emailOk(email)) return json({ ok: false, erro: "email" });
+  if (d.rgpd !== true) return json({ ok: false, erro: "rgpd" });
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const aba = abaAlertas();
+    const v = aba.getDataRange().getValues().slice(1);
+    if (v.some(l => String(l[0]).toLowerCase() === email)) return json({ ok: true, ja: true });
+    if (v.length >= ALERTAS_MAX) return json({ ok: false, erro: "cheio" });
+    aba.appendRow([email, agoraLisboa(), "ativo", Utilities.getUuid().replace(/-/g, "")]);
+    return json({ ok: true });
+  } finally { lock.releaseLock(); }
+}
+
+// Site: link "não quero mais alertas" (email + código). Apaga a linha.
+function sairAlerta(d) {
+  const email = limpar(d.email, 120).toLowerCase(), codigo = limpar(d.codigo, 64);
+  if (!emailOk(email) || codigo.length < 16) return json({ ok: false, erro: "link" });
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const aba = abaAlertas();
+    const v = aba.getDataRange().getValues();
+    for (let i = v.length - 1; i >= 1; i--) {
+      if (String(v[i][0]).toLowerCase() === email && String(v[i][3]) === codigo) { aba.deleteRow(i + 1); return json({ ok: true, removido: true }); }
+    }
+    return json({ ok: true, removido: false });   // já tinha saído
+  } finally { lock.releaseLock(); }
+}
+
+function linkAlerta(ficheiro) {
+  const f = String(ficheiro || "").trim();
+  if (!f) return ALERTAS_SITE + "documentos.html";
+  return /^https?:/i.test(f) ? f : ALERTAS_SITE + f.split("/").map(encodeURIComponent).join("/");
+}
+
+function enviarAlerta(email, codigo, titulo, resumo, ficheiro) {
+  const nome = configValor("alertas_nome") || "APAEF";
+  const sair = ALERTAS_SITE + "documentos.html?sair=1&e=" + encodeURIComponent(email) + "&c=" + encodeURIComponent(codigo);
+  const abrir = linkAlerta(ficheiro), todos = ALERTAS_SITE + "documentos.html";
+  const texto = "Olá!\n\nHá um papel novo no site da APAEF:\n\n" + titulo + (resumo ? "\n" + resumo : "") +
+    "\n\nAbrir: " + abrir + (abrir !== todos ? "\nTodos os papéis: " + todos : "") +
+    "\n\n--\nRecebes este email porque pediste alertas no site da APAEF.\nJá não queres? Sai aqui (um clique): " + sair + "\n";
+  const esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const html = '<div style="font-family:sans-serif;font-size:16px;line-height:1.5;max-width:520px">' +
+    "<p>Olá!</p><p>Há um papel novo no site da APAEF:</p>" +
+    '<p style="font-size:18px"><b>' + esc(titulo) + "</b>" + (resumo ? "<br>" + esc(resumo) : "") + "</p>" +
+    '<p><a href="' + esc(abrir) + '" style="background:#f4c20d;color:#222;padding:10px 16px;border-radius:10px;text-decoration:none;font-weight:bold">Abrir</a></p>' +
+    (abrir !== todos ? '<p><a href="' + esc(todos) + '">Todos os papéis</a></p>' : "") +
+    '<hr style="border:none;border-top:1px solid #ddd"><p style="font-size:13px;color:#666">Recebes este email porque pediste alertas no site da APAEF. ' +
+    '<a href="' + esc(sair) + '">Já não quero receber</a>.</p></div>';
+  const o = { to: email, subject: "APAEF: papel novo no site — " + titulo, body: texto, htmlBody: html, name: nome };
+  const resp = configValor("alertas_responder");
+  if (resp) o.replyTo = resp;
+  MailApp.sendEmail(o);
+}
+
+// Temporizador (de 10 em 10 min). Seguro contra duas corridas ao mesmo tempo e contra enviar duas vezes.
+function verificarAlertas() {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return;
+  try {
+    const livro = SpreadsheetApp.getActiveSpreadsheet();
+    ALERTAS_FOLHAS.forEach(nome => {
+      const aba = livro.getSheetByName(nome);
+      if (!aba || aba.getLastRow() < 2) return;
+      const cab = aba.getRange(1, 1, 1, aba.getLastColumn()).getValues()[0].map(c => String(c).trim());
+      const col = n => cab.indexOf(n);
+      const cAvisar = col("avisar"), cAvisado = col("avisado");
+      if (cAvisar < 0 || cAvisado < 0) return;
+      const valores = aba.getDataRange().getValues();
+      for (let i = 1; i < valores.length; i++) {
+        const l = valores[i];
+        if (!sim(l[cAvisar]) || String(l[cAvisado]).trim() !== "") continue;
+        if (col("rascunho") >= 0 && sim(l[col("rascunho")])) continue;
+        const get = n => col(n) >= 0 ? String(l[col(n)] === null ? "" : l[col(n)]).trim() : "";
+        const titulo = get("titulo"), id = get("id");
+        if (!titulo) continue;
+        const marca = (txt) => { aba.getRange(i + 1, cAvisado + 1).setNumberFormat("@").setValue(txt); SpreadsheetApp.flush(); };
+        const subs = abaAlertas().getDataRange().getValues().slice(1).filter(s => String(s[2]).trim() === "ativo" && emailOk(s[0]));
+        const registo = (env, fal, nota) => abaRegistoAlertas().appendRow([agoraLisboa(), nome, id, titulo, env, fal, nota]);
+        if (!subs.length) { marca("Ninguém para avisar (" + agoraLisboa() + ")"); registo(0, 0, "sem subscritores"); continue; }
+        const resta = MailApp.getRemainingDailyQuota();
+        if (subs.length > resta - ALERTAS_RESERVA) {
+          const nota = "NÃO ENVIADO: " + subs.length + " subscritores e só restam " + resta + " emails hoje. Apagar esta célula para tentar outra vez (outro dia).";
+          marca(nota); registo(0, 0, nota); continue;
+        }
+        marca("A enviar… " + agoraLisboa());      // marca ANTES de enviar: se algo falhar a meio, nunca avisa duas vezes
+        let env = 0, fal = 0;
+        subs.forEach(s => {
+          try { enviarAlerta(String(s[0]).toLowerCase(), String(s[3]), titulo, get("resumo"), get("ficheiro")); env++; }
+          catch (err) { fal++; Logger.log("alerta " + id + ": " + err); }
+        });
+        marca(agoraLisboa() + (fal ? " (" + fal + " falharam)" : ""));
+        registo(env, fal, fal ? "algumas falhas: ver Execuções do Apps Script" : "ok");
+      }
+    });
+  } finally { lock.releaseLock(); }
+}
+
+function instalarAlertas() {
+  pararAlertas();
+  ScriptApp.newTrigger("verificarAlertas").timeBased().everyMinutes(10).create();
+}
+function pararAlertas() {
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === "verificarAlertas").forEach(t => ScriptApp.deleteTrigger(t));
 }

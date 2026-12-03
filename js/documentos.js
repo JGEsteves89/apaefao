@@ -103,6 +103,55 @@ function cartaoDoc(d) {
     </${tag}>`;
 }
 
+// Alertas por email (teste da equipa). O formulário só aparece com documentos.html?alertas=1.
+// O link "já não quero" dos emails (?sair=1&e=…&c=…) funciona sempre.
+(function () {
+  const caixa = document.getElementById("alertas");
+  if (!caixa) return;
+  const q = new URLSearchParams(location.search);
+  const post = dados => fetch(ENDPOINT, { method: "POST", body: JSON.stringify(dados), signal: AbortSignal.timeout(30000) }).then(r => r.json());
+  const cartao = html => { caixa.innerHTML = `<section class="convoca anima visivel">${html}</section>`; };
+
+  if (q.get("sair") === "1") {
+    cartao("<h2>A tratar do teu pedido…</h2>");
+    post({ evento: "alerta_sair", email: q.get("e") || "", codigo: q.get("c") || "" }).then(r => {
+      cartao(r.ok ? "<h2>Feito</h2><p>Já não vais receber alertas da APAEF por email. O teu email foi apagado.</p>"
+                  : "<h2>Este link não funciona</h2><p>Se ainda recebes emails da APAEF e não queres, responde a um deles e apagamos o teu email.</p>");
+    }).catch(() => cartao("<h2>Não foi possível agora</h2><p>Tenta outra vez daqui a pouco.</p>"));
+    return;
+  }
+  if (q.get("alertas") !== "1") return;
+
+  caixa.innerHTML = `<section class="convoca">
+    <h2>Quero receber alertas</h2>
+    <form id="form-alertas" class="formulario" novalidate>
+      <label>O teu email
+        <input name="email" type="email" maxlength="120" autocomplete="email" inputmode="email" required>
+      </label>
+      <input name="site_web" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
+      <label class="check"><input type="checkbox" name="rgpd" required>
+        <span>Quero receber um email curto sempre que a APAEF puser um papel novo no site. A APAEF usa o meu email só para isto e apaga-o quando eu pedir. Em cada email há um link para sair.</span></label>
+      <p class="erro-form" role="alert"></p>
+      <button class="botao botao-grande" type="submit">Quero receber alertas</button>
+    </form></section>`;
+  const f = document.getElementById("form-alertas"), erro = f.querySelector(".erro-form"), botao = f.querySelector("button");
+  f.addEventListener("submit", async ev => {
+    ev.preventDefault(); erro.textContent = "";
+    const email = f.email.value.trim();
+    if (!/^[^\s@<>,;]+@[^\s@<>,;]+\.[a-z]{2,}$/i.test(email)) { erro.textContent = "Escreve um email certo, por favor."; return; }
+    if (!f.rgpd.checked) { erro.textContent = "Marca a caixa para dizeres que queres receber alertas."; return; }
+    botao.disabled = true; botao.textContent = "A enviar…";
+    try {
+      const r = await post({ evento: "alerta_inscrever", email, rgpd: true, site_web: f.site_web.value });
+      if (!r.ok) throw new Error(r.erro || "erro");
+      cartao("<h2>Pronto!</h2><p>" + (r.ja ? "Este email já estava na lista." : "Vais receber um email quando houver um papel novo.") + " Podes sair a qualquer momento por um link no email.</p>");
+    } catch (e) {
+      erro.textContent = "Não foi possível agora. Tenta outra vez daqui a pouco.";
+      botao.disabled = false; botao.textContent = "Quero receber alertas";
+    }
+  });
+})();
+
 (async function () {
   const destaque = document.getElementById("destaque");
   const arquivo = document.getElementById("arquivo");
