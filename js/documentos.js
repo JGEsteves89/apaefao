@@ -2,6 +2,7 @@
 // Dados na Google Sheet, folha documentos.json. "rascunho": true esconde um documento.
 
 const TIPOS = {
+  papeis: "Papéis para imprimir",
   convocatoria: "Convocatórias",
   plano: "Planos de atividades",
   contas: "Contas",
