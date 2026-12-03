@@ -45,8 +45,8 @@ function doPost(e) {
 }
 
 // Ficha de sócio e sugestões: uma linha por envio, cada um na sua folha, e um email de aviso.
-// Por agora o aviso vai para o Jose (testes). Depois: apaefao@gmail.com.
-const EMAIL_AVISOS = "ijimiguel@gmail.com";
+// Os avisos vão para a caixa da apaefnoreply@gmail.com (3/12/2026).
+const EMAIL_AVISOS = "apaefnoreply@gmail.com";
 const CAMPOS_FORMULARIO = {
   socio: { folha: "socios", campos: ["aluno", "turma", "encarregado", "telefone", "email", "recibo", "nif", "reciboEmail", "imagem", "rgpd"] },
   // Jantar de Natal 12/12 (jantar.html): uma linha por reserva. A coluna "pago" é a tesoureira que marca.
