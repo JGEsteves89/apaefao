@@ -28,7 +28,7 @@ const ALERTAS_VISIVEL = ALERTAS_PARA_TODOS || /[?&]alertas=1(&|$)/.test(location
   .al-corpo label.al-check input { flex: none; width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--tinta); }
   .al-erro { color: #b4432a; font-weight: 800; min-height: 0; }
   .al-erro:empty { display: none; }
-  .al-corpo .botao { width: 100%; box-sizing: border-box; }
+  .al-corpo .botao { width: 100%; box-sizing: border-box; font-family: inherit; }
   .al-link { justify-self: center; background: none; border: 0; padding: 6px 4px; font-weight: 700; font-size: 15px; line-height: 1.3; font-family: inherit; color: var(--tinta); text-decoration: underline; cursor: pointer; }
   `;
   const estilo = document.createElement("style");
