@@ -156,7 +156,9 @@
   function desenhar() {
     el.innerHTML = `
       <h1 class="titulo-pagina cal-titulo">Calendário do ano</h1>
-      <p class="intro cal-sub">Ano letivo ${anoLetivo} · EB de Fão</p>
+      ${typeof ALERTAS_VISIVEL !== "undefined" && ALERTAS_VISIVEL
+        ? `<div class="al-linha"><p class="intro cal-sub">Ano letivo ${anoLetivo} · EB de Fão</p><button type="button" class="al-sino" data-alertas-abrir aria-haspopup="dialog"><span aria-hidden="true">🔔</span> Alertas</button></div>`
+        : `<p class="intro cal-sub">Ano letivo ${anoLetivo} · EB de Fão</p>`}
       <div class="tabs" role="tablist" aria-label="Vista">
         <button type="button" role="tab" data-vista="mes" aria-selected="${st.vista === "mes"}">📅 Mês</button>
         <button type="button" role="tab" data-vista="ano" aria-selected="${st.vista === "ano"}">🗓️ Ano todo</button>
