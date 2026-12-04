@@ -19,11 +19,11 @@
   <style>
     .en-topo { position: sticky; top: 0; z-index: 5; background: var(--papel); padding: 8px 0 6px; border-bottom: 2px solid var(--tinta); margin-bottom: 8px; }
     .en-contas { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
-    .en-contas strong { font-family: "Fredoka", sans-serif; font-size: 24px; }
+    .en-contas strong { font-family: "Fredoka", sans-serif; font-size: 22px; }
     .en-contas small { color: var(--suave); font-weight: 700; }
     .en-barra { height: 10px; border: 1.5px solid var(--tinta); border-radius: 999px; background: #fff; overflow: hidden; margin-bottom: 8px; }
     .en-barra span { display: block; height: 100%; width: 0; background: var(--verde, #3f8f4f); transition: width .3s; }
-    .en-procurar { font: inherit; width: 100%; border: 2px solid var(--tinta); border-radius: 12px; padding: 10px 12px; background: #fff; margin-bottom: 6px; }
+    .en-procurar { font: inherit; width: 100%; border: 2px solid var(--tinta); border-radius: 12px; padding: 10px 12px; background: #fff; }
     .en-filtros { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
     .en-filtros select { font: inherit; font-size: 15px; border: 1.5px solid var(--linha); border-radius: 10px; padding: 7px 8px; background: #fff; width: 100%; }
     .en-extra { display: flex; justify-content: space-between; gap: 8px; align-items: center; margin: 6px 0 0; font-size: 14px; color: var(--suave); }
@@ -41,7 +41,9 @@
     .en-tag.pago { background: var(--verde-claro, #e3f1e2); }
     .en-linha { font-size: 14px; color: var(--suave); overflow-wrap: anywhere; }
     .en-linha b { color: var(--tinta); }
-    .en-aviso { color: var(--vermelho); font-weight: 700; min-height: 1.2em; margin: 4px 0 0; }
+    .en-aviso { color: var(--vermelho); font-weight: 700; margin: 4px 0 0; }
+    .en-aviso:empty { display: none; }
+    .en-fora { margin-bottom: 4px; }
     .en-codigo { display: grid; gap: 8px; max-width: 360px; }
     .en-codigo input { font: inherit; border: 2px solid var(--tinta); border-radius: 12px; padding: 10px 12px; background: #fff; }
   </style>
@@ -68,6 +70,9 @@
         <div class="en-contas"><strong id="en-total">A carregar…</strong><small id="en-grupos"></small></div>
         <div class="en-barra"><span id="en-progresso"></span></div>
         <input class="en-procurar" type="search" id="en-procurar" placeholder="Procurar nome ou aluno" autocomplete="off" aria-label="Procurar nome ou aluno">
+        <p class="en-aviso" id="en-estado" role="status" aria-live="polite"></p>
+      </div>
+      <div class="en-fora">
         <div class="en-filtros">
           <select id="en-f-entrada" aria-label="Entrada"><option value="">Entrada: todos</option><option value="nao">Ainda não entraram</option><option value="sim">Já entraram</option></select>
           <select id="en-f-quem" aria-label="Quem"><option value="">Quem: todos</option><option value="sentado">Famílias</option><option value="equipa">Equipa</option><option value="convidado">Convidados</option></select>
@@ -75,7 +80,6 @@
           <select id="en-ordem" aria-label="Ordenar"><option value="nome">Ordem: nome</option><option value="aluno">Ordem: aluno</option><option value="entrou">Ordem: entrada</option></select>
         </div>
         <div class="en-extra"><span id="en-atualizado"></span><button type="button" id="en-atualizar">Atualizar</button></div>
-        <p class="en-aviso" id="en-estado" role="status" aria-live="polite"></p>
       </div>
       <ul class="en-ul" id="en-lista" aria-live="polite"></ul>
       <p class="en-extra"><a href="#" id="en-sair">Mudar o código</a></p>
@@ -84,6 +88,6 @@
 
   <script src="js/config.js"></script>
   <script src="js/comum.js?v=20261120b"></script>
-  <script src="js/entrada.js?v=20261204a"></script>
+  <script src="js/entrada.js?v=20261204b"></script>
 </body>
 </html>
