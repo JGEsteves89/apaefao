@@ -105,7 +105,9 @@ function resumoJantar() {
     ["Pratos de carne (pá de porco assada)", t.carne], ["Pratos de peixe (bacalhau com natas)", t.peixe],
     ["TOTAL de pratos", t.carne + t.peixe],
     ["   dos quais para quem não paga: carne", eq.carne], ["   dos quais para quem não paga: peixe", eq.peixe],
-    ["Dinheiro a receber (€)", t.total]
+    ["Dinheiro a receber (€)", t.total],
+    ["Lugares ocupados (adultos + crianças + quem não paga; os bebés não contam)", sentados + t.ajudantes],
+    ["Lugares livres (de " + JANTAR_LIMITE + ", igual ao site)", Math.max(0, JANTAR_LIMITE - sentados - t.ajudantes)]
   );
   const r = livro.getSheetByName("jantar_resumo") || livro.insertSheet("jantar_resumo");
   r.clear();
