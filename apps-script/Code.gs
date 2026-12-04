@@ -56,8 +56,8 @@ const CAMPOS_FORMULARIO = {
   donativo: { folha: "apoiantes", campos: ["quem", "tipo", "oferta", "validade", "voucher", "para", "valor", "nif", "empresaOuParticular", "nome", "onde", "contacto", "angariadoPor", "mostrar"] },
 };
 
-// Jantar de Natal: limite de 200 pessoas no total. Contam adultos, crianças e adultos da equipa (os bebés vão ao colo, não contam).
-const JANTAR_LIMITE = 200;
+// Jantar de Natal: limite de 220 pessoas. Contam adultos, crianças, convidados e equipa inscrita; NÃO contam os bebés (ao colo) nem a equipa que trabalha durante a ceia (coluna "durante" = sim na folha jantar). Os últimos 10 lugares ficam fora do limite do site (Jose, 4/12/2026).
+const JANTAR_LIMITE = 220;
 const JANTAR_FECHA = new Date("2026-12-07T00:00:00Z"); // inscrições fecham no fim de domingo 6/12 (Lisboa = UTC+0). Igual em js/jantar.js.
 const JANTAR_LUGARES = ["adultos", "criancas", "ajudantes"];
 function pessoasJantar(linha) {
@@ -68,7 +68,7 @@ function lugaresJantar() {
   let reservados = 0;
   if (aba && aba.getLastRow() > 1) {
     const [cab, ...linhas] = aba.getDataRange().getValues();
-    linhas.forEach(l => { const o = {}; cab.forEach((c, i) => { o[c] = l[i]; }); reservados += pessoasJantar(o); });
+    linhas.forEach(l => { const o = {}; cab.forEach((c, i) => { o[c] = l[i]; }); if (String(o.durante || "").trim().toLowerCase() !== "sim") reservados += pessoasJantar(o); });
   }
   return { limite: JANTAR_LIMITE, reservados, disponiveis: Math.max(0, JANTAR_LIMITE - reservados), fechado: new Date() >= JANTAR_FECHA };
 }
@@ -82,9 +82,11 @@ function resumoJantar() {
   const v = (l, c) => { const i = cab.indexOf(c); return i < 0 ? "" : l[i]; };
   const n = (l, c) => parseInt(v(l, c), 10) || 0;
   const t = { adultos: 0, criancas: 0, bebes: 0, ajudantes: 0, carne: 0, peixe: 0, total: 0 };
+  let durante = 0;
   const eq = { carne: 0, peixe: 0 }, grupos = {}, nomes = [];
   dados.slice(1).forEach(l => {
     Object.keys(t).forEach(c => { t[c] += n(l, c); });
+    if (String(v(l, "durante")).trim().toLowerCase() === "sim") durante += n(l, "ajudantes");
     if (["equipa", "convidado"].indexOf(String(v(l, "tipo"))) < 0 || !n(l, "ajudantes")) return;
     eq.carne += n(l, "carne"); eq.peixe += n(l, "peixe");
     const g = String(v(l, "grupo") || "sem grupo");
@@ -106,8 +108,9 @@ function resumoJantar() {
     ["TOTAL de pratos", t.carne + t.peixe],
     ["   dos quais para quem não paga: carne", eq.carne], ["   dos quais para quem não paga: peixe", eq.peixe],
     ["Dinheiro a receber (€)", t.total],
-    ["Lugares ocupados (adultos + crianças + quem não paga; os bebés não contam)", sentados + t.ajudantes],
-    ["Lugares livres (de " + JANTAR_LIMITE + ", igual ao site)", Math.max(0, JANTAR_LIMITE - sentados - t.ajudantes)]
+    ["   a trabalhar durante a ceia (não contam nos lugares)", durante],
+    ["Lugares ocupados (adultos + crianças + quem não paga, sem os bebés e sem quem trabalha durante a ceia)", sentados + t.ajudantes - durante],
+    ["Lugares livres (de " + JANTAR_LIMITE + ", igual ao site)", Math.max(0, JANTAR_LIMITE - sentados - t.ajudantes + durante)]
   );
   const r = livro.getSheetByName("jantar_resumo") || livro.insertSheet("jantar_resumo");
   r.clear();
