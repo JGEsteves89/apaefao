@@ -23,6 +23,8 @@ function doPost(e) {
   if (dados.evento === "perdido_resposta") return seguroPerdido(responderPerdido, dados);
   if (dados.evento === "perdido_escola") return seguroPerdido(escolaTemPerdido, dados);
   if (dados.evento === "tarefas") return seguroPerdido(listaTarefas, dados);
+  if (dados.evento === "jantar_entrada") return seguroPerdido(listaEntradaJantar, dados);
+  if (dados.evento === "jantar_entrou") return seguroPerdido(entrouJantar, dados);
   if (dados.evento === "tarefa") return seguroPerdido(mudarTarefa, dados);
   if (dados.evento === "alerta_inscrever") return seguroPerdido(inscreverAlerta, dados);
   if (dados.evento === "alerta_sair") return seguroPerdido(sairAlerta, dados);
@@ -2170,4 +2172,56 @@ function temporizadorAlertas(d) {
   else if (d.acao === "parar") pararAlertas();
   const n = ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === "verificarAlertas").length;
   return json({ ok: true, temporizadores: n });
+}
+
+// ---------- Lista de entrada do jantar (entrada.html, 4/12/2026) ----------
+// Página interna, só com a chave da equipa (aba "config", jantar_chave). Tudo por POST (a chave não vai no URL).
+// Nunca devolve telefones, emails nem notas. "entrou" e "entrou_hora" são colunas novas da aba "jantar" (criam-se sozinhas, no fim).
+const JANTAR_ENTRADA_CAMPOS = ["nome", "alunos", "tipo", "grupo", "adultos", "criancas", "bebes", "ajudantes", "carne", "peixe", "pago", "durante"];
+function chaveJantarOk(c) {
+  const chave = configValor("jantar_chave");
+  return chave.length >= 8 && String(c || "").trim() === chave;
+}
+function colunaJantar(aba, nome) {
+  const cab = aba.getRange(1, 1, 1, aba.getLastColumn()).getValues()[0].map(c => String(c).trim());
+  let i = cab.indexOf(nome) + 1;
+  if (!i) { i = cab.length + 1; aba.getRange(1, i).setValue(nome); }
+  return i;
+}
+function listaEntradaJantar(d) {
+  if (!chaveJantarOk(d.chave)) return json({ ok: false, erro: "chave" });
+  const aba = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("jantar");
+  if (!aba || aba.getLastRow() < 2) return json({ ok: true, lista: [] });
+  const cEntrou = colunaJantar(aba, "entrou"), cHora = colunaJantar(aba, "entrou_hora");
+  const [cab, ...linhas] = aba.getDataRange().getDisplayValues();
+  const lista = [];
+  linhas.forEach((l, i) => {
+    const o = {};
+    cab.forEach((c, j) => { o[String(c).trim()] = l[j]; });
+    if (!String(o.nome || "").trim()) return;
+    const r = { linha: i + 2 };
+    JANTAR_ENTRADA_CAMPOS.forEach(c => { r[c] = String(o[c] || "").trim(); });
+    r.entrou = String(o.entrou || "").trim().toLowerCase() === "sim";
+    r.hora = r.entrou ? String(o.entrou_hora || "").trim() : "";
+    lista.push(r);
+  });
+  return json({ ok: true, lista });
+}
+// Marca ou desmarca a entrada de uma linha. O nome serve para confirmar que a linha é a certa.
+function entrouJantar(d) {
+  if (!chaveJantarOk(d.chave)) return json({ ok: false, erro: "chave" });
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const aba = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("jantar");
+    const linha = parseInt(d.linha, 10);
+    if (!aba || !(linha >= 2) || linha > aba.getLastRow()) return json({ ok: false, erro: "linha" });
+    const cNome = colunaJantar(aba, "nome");
+    if (String(aba.getRange(linha, cNome).getValue()).trim() !== String(d.nome || "").trim()) return json({ ok: false, erro: "linha" });
+    const cEntrou = colunaJantar(aba, "entrou"), cHora = colunaJantar(aba, "entrou_hora");
+    const hora = d.entrou ? Utilities.formatDate(new Date(), "Europe/Lisbon", "yyyy-MM-dd HH:mm") : "";
+    aba.getRange(linha, cEntrou).setValue(d.entrou ? "sim" : "");
+    aba.getRange(linha, cHora).setNumberFormat("@").setValue(hora);
+    return json({ ok: true, entrou: !!d.entrou, hora });
+  } finally { lock.releaseLock(); }
 }
