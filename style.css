@@ -1407,3 +1407,4 @@ header.topo .menu { order: 2; margin-left: auto; align-items: center; }
   .tf-item { gap: 6px; padding: 7px 6px 7px 10px; }
   .tf-seta { width: 28px; height: 30px; }
 }
+.tf-texto.urgente { color: #b3261e; font-weight: 800; }

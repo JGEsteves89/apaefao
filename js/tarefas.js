@@ -13,7 +13,7 @@
   $("tf-tudo").hidden = false;
 
   const QUANDO = ["JÁ", "SEM", "DIA", "DEPOIS"];
-  const QUANDO_NOME = { "JÁ": "Já (até sexta 4/12)", SEM: "Semana de 7 a 11/12", DIA: "No dia (sábado 12/12)", DEPOIS: "Depois do jantar", "": "Sem data" };
+  const QUANDO_NOME = { "JÁ": "Já (urgente)", SEM: "Semana de 7 a 11/12", DIA: "No dia (sábado 12/12)", DEPOIS: "Depois do jantar", "": "Sem data" };
   let lista = [], ver = "quando", editar = "";
 
   async function post(dados) {
@@ -71,7 +71,7 @@
       <li class="tf-item${t.feito ? " feito" : ""}" data-id="${escapar(t.id)}">
         <input type="checkbox" class="tf-feito" ${t.feito ? "checked" : ""} aria-label="Feito">
         <div class="tf-corpo">
-          <span class="tf-texto">${escapar(t.texto)}</span>
+          <span class="tf-texto${/^URGENTE/i.test(t.texto) ? " urgente" : ""}">${escapar(t.texto)}</span>
           <span class="tf-info">${outro ? `<span class="tf-etiqueta">${escapar(outro)}</span>` : ""}${t.quem ? `<span class="tf-quem">${escapar(t.quem)}</span>` : ""}</span>
         </div>
         <div class="tf-mover">
