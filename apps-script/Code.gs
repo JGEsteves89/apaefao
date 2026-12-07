@@ -62,9 +62,10 @@ const CAMPOS_FORMULARIO = {
 const JANTAR_LIMITE = 220;
 // Sem prazo: o limite de data foi retirado a 7/12/2026 (pedido do Jose). Só fecha quando não há lugares.
 const JANTAR_LUGARES = ["adultos", "criancas", "ajudantes"];
-// Regra (7/12/2026, pedido do Jose): aceita-se uma reserva se ainda há pelo menos 1 lugar livre, seja qual for o tamanho (pode passar das 220). Só recusa quando os ocupados >= limite.
+// Regra (7/12/2026, pedido do Jose): aceita-se uma reserva se ainda há pelo menos 1 lugar livre (ocupados < 220) E ocupados + tamanho <= 230 (folga de 10 lugares). Fecha quando ocupados >= 220.
+const JANTAR_FOLGA = 10;
 function jantarAceita(reservados, precisa) {
-  return precisa > 0 && reservados < JANTAR_LIMITE;
+  return precisa > 0 && reservados < JANTAR_LIMITE && reservados + precisa <= JANTAR_LIMITE + JANTAR_FOLGA;
 }
 function pessoasJantar(linha) {
   return JANTAR_LUGARES.reduce((t, c) => t + (parseInt(linha[c], 10) || 0), 0);
@@ -159,7 +160,7 @@ function guardarFormularioJantar(dados) {
   if (dados.evento === "jantar") {
     const lugares = lugaresJantar();
     const precisa = equipa ? equipa.length : pessoasJantar(dados);
-    if (precisa > 0 && !jantarAceita(lugares.reservados, precisa)) return json({ ok: false, erro: "esgotado", disponiveis: lugares.disponiveis });
+    if (precisa > 0 && !jantarAceita(lugares.reservados, precisa)) return json({ ok: false, erro: lugares.reservados >= JANTAR_LIMITE ? "esgotado" : "grande", disponiveis: lugares.disponiveis });
   }
   if (equipa) dados = equipa[0];
   if (dados.evento === "jantar") dados.notas = "";

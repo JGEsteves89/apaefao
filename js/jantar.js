@@ -30,6 +30,10 @@ function fecharJantar(f, esgotado) {
 // Erro do envio: mostra a mensagem certa (e fecha o formulário se esgotou ou passou o prazo).
 function erroJantar(r, f, caixaErro) {
   if (r.erro === "fechado") return fecharJantar(f, false);
+  if (r.erro === "grande") {
+    caixaErro.textContent = "Esta reserva é maior do que os lugares que restam. Escreve para apaefao@gmail.com e vemos como fazer.";
+    return;
+  }
   if (r.erro === "esgotado") {
     if (!r.disponiveis) return fecharJantar(f, true);
     caixaErro.textContent = "Já só há " + r.disponiveis + (r.disponiveis === 1 ? " lugar livre" : " lugares livres") + ". Tira algumas pessoas, por favor.";
