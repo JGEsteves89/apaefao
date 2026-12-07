@@ -20,18 +20,28 @@ async function enviarJantar(dados) {
     return { ok: false, erro: "rede" };
   }
 }
-// Fecha o formulário com o aviso certo.
+// Lista de espera (7/12/2026, ideia da Raquel): texto + botão de e-mail, quando está cheio ou a reserva é demasiado grande.
+const TEXTO_ESPERA = "Já atingimos a lotação da sala, mas não queremos deixar ninguém de fora! 💛 Envia-nos um e-mail com o número de pessoas e na sexta-feira, dia 11, confirmamos o lugar, depois da montagem da sala.";
+const MAILTO_ESPERA = "mailto:apaefao@gmail.com?subject=" + encodeURIComponent("Jantar de Natal - lista de espera") + "&body=" + encodeURIComponent("Olá! Queria entrar na lista de espera do Jantar de Natal.\n\nNome:\nTurma da criança:\nNúmero de adultos:\nNúmero de crianças:\n");
+function mostrarListaEspera(el) {
+  el.textContent = TEXTO_ESPERA + " ";
+  const a = document.createElement("a");
+  a.className = "botao";
+  a.href = MAILTO_ESPERA;
+  a.textContent = "Enviar e-mail";
+  el.appendChild(a);
+  el.hidden = false;
+}
+// Fecha o formulário com o aviso da lista de espera.
 function fecharJantar(f, esgotado) {
   f.hidden = true;
-  const aviso = document.getElementById("jantar-fechado");
-  aviso.textContent = esgotado ? "Esgotado! Já não há lugares. Obrigado a todos." : "As inscrições já fecharam (o prazo era domingo, 6 de dezembro). Dúvidas? Escreve para apaefao@gmail.com.";
-  aviso.hidden = false;
+  mostrarListaEspera(document.getElementById("jantar-fechado"));
 }
 // Erro do envio: mostra a mensagem certa (e fecha o formulário se esgotou ou passou o prazo).
 function erroJantar(r, f, caixaErro) {
   if (r.erro === "fechado") return fecharJantar(f, false);
   if (r.erro === "grande") {
-    caixaErro.textContent = "Esta reserva é maior do que os lugares que restam. Escreve para apaefao@gmail.com e vemos como fazer.";
+    mostrarListaEspera(caixaErro);
     return;
   }
   if (r.erro === "esgotado") {
