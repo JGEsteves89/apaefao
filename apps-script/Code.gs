@@ -30,6 +30,7 @@ function doPost(e) {
   if (dados.evento === "alerta_sair") return seguroPerdido(sairAlerta, dados);
   if (dados.evento === "alerta_sair_email") return seguroPerdido(sairAlertaEmail, dados);
   if (dados.evento === "alertas_temporizador") return seguroPerdido(temporizadorAlertas, dados);
+  if (dados.evento === "alerta_partilha") return seguroPerdido(enviarPartilhaEmail, dados);
   limparCache();
   if (dados.evento === "votacao") return guardarVoto(dados);
   if (dados.evento === "responsavel") return guardarResponsavel(dados);
@@ -2176,6 +2177,37 @@ function temporizadorAlertas(d) {
   else if (d.acao === "parar") pararAlertas();
   const n = ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === "verificarAlertas").length;
   return json({ ok: true, temporizadores: n });
+}
+
+// Partilha por email (teste, 7/12/2026): a mesma mensagem que vai para os grupos, em email, com a imagem.
+// Só com a chave da equipa e só para UM email que esteja na lista de subscritores (ativo). Nunca para mais ninguém.
+// dados: chave, para, assunto, paragrafos (lista de textos), botao_texto, botao_link, imagem (base64 jpg), teste (true = nota de teste no fim).
+function enviarPartilhaEmail(d) {
+  if (!chavePerdidosOk(d.chave)) return json({ ok: false, erro: "chave" });
+  const para = String(d.para || "").trim().toLowerCase();
+  const sub = abaAlertas().getDataRange().getValues().slice(1).find(s => String(s[0]).trim().toLowerCase() === para && String(s[2]).trim() === "ativo");
+  if (!emailOk(para) || !sub) return json({ ok: false, erro: "nao_subscritor" });
+  const esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const paragrafos = (d.paragrafos || []).map(String);
+  const sair = ALERTAS_SITE + "calendario.html?sair=1&e=" + encodeURIComponent(para) + "&c=" + encodeURIComponent(String(sub[3]));
+  const nome = configValor("alertas_nome") || "APAEF";
+  const texto = "Olá!\n\n" + paragrafos.join("\n\n") + (d.botao_link ? "\n\n" + (d.botao_texto || "Abrir") + ": " + d.botao_link : "") +
+    "\n\n--\nRecebes este email porque pediste alertas no site da APAEF.\nJá não queres? Sai aqui (um clique): " + sair + "\n" + (d.teste ? "(Email de teste: só foi enviado a ti.)\n" : "");
+  const html = '<div style="background:#f3ecd9;padding:16px 8px;font-family:Arial,Helvetica,sans-serif">' +
+    '<div style="max-width:520px;margin:0 auto;background:#fffaee;border:2px solid #222;border-radius:16px;overflow:hidden">' +
+    '<div style="background:#f4c20d;padding:12px 18px;font-weight:bold;font-size:18px;color:#222;border-bottom:2px solid #222">APAEF · Fão</div>' +
+    '<div style="padding:18px;font-size:16px;line-height:1.5;color:#222">' +
+    (d.imagem ? '<p style="margin:0 0 14px"><img src="cid:partilha" alt="" style="width:100%;max-width:484px;border-radius:12px;display:block"></p>' : "") +
+    "<p>Olá!</p>" + paragrafos.map(p => "<p>" + esc(p) + "</p>").join("") +
+    (d.botao_link ? '<p style="margin:20px 0"><a href="' + esc(d.botao_link) + '" style="background:#f4c20d;color:#222;padding:12px 20px;border:2px solid #222;border-radius:12px;text-decoration:none;font-weight:bold;display:inline-block">' + esc(d.botao_texto || "Abrir") + "</a></p>" : "") +
+    '</div><div style="padding:12px 18px;border-top:1px solid #e0d6bd;font-size:13px;color:#666">Recebes este email porque pediste alertas no site da APAEF. <a href="' + esc(sair) + '" style="color:#666">Já não quero receber</a>.' +
+    (d.teste ? "<br>Email de teste: só foi enviado a ti." : "") + "</div></div></div>";
+  const o = { to: para, subject: String(d.assunto || "APAEF"), body: texto, htmlBody: html, name: nome };
+  if (d.imagem) o.inlineImages = { partilha: Utilities.newBlob(Utilities.base64Decode(String(d.imagem)), "image/jpeg", "partilha.jpg") };
+  const resp = configValor("alertas_responder");
+  if (resp) o.replyTo = resp;
+  MailApp.sendEmail(o);
+  return json({ ok: true, enviado_para: para, restam_hoje: MailApp.getRemainingDailyQuota() });
 }
 
 // ---------- Lista de entrada do jantar (entrada.html, 4/12/2026) ----------
