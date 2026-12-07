@@ -69,7 +69,7 @@ const ALERTAS_VISIVEL = ALERTAS_PARA_TODOS || /[?&]alertas=1(&|$)/.test(location
           </label>
           <input name="site_web" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
           <label class="al-check"><input type="checkbox" name="rgpd">
-            <span>Quero receber um email curto sempre que a APAEF puser um papel novo ou uma atividade nova. A APAEF usa o meu email só para isto e apaga-o quando eu pedir. Em cada email há um link para sair.</span></label>
+            <span>Pode usar o meu email só para isto. Posso sair quando quiser.</span></label>
           <p class="al-erro" role="alert"></p>
           <button class="botao" type="submit">Quero receber alertas</button>
         </form>
@@ -91,7 +91,7 @@ const ALERTAS_VISIVEL = ALERTAS_PARA_TODOS || /[?&]alertas=1(&|$)/.test(location
         }
       });
     } else if (vista === "pronto") {
-      corpo.innerHTML = `<h2 id="al-titulo">Pronto!</h2><p>Vais receber um email quando houver um papel novo ou uma atividade nova. Em cada email há um link para sair.</p>
+      corpo.innerHTML = `<h2 id="al-titulo">Pronto!</h2><p>Obrigado! Vais receber um email quando houver novidades.</p>
         <button class="botao" type="button" data-fechar>Fechar</button>`;
     } else if (vista === "sair") {
       corpo.innerHTML = `
