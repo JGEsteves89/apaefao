@@ -2193,12 +2193,12 @@ function enviarPartilhaEmail(d) {
   const nome = configValor("alertas_nome") || "APAEF";
   const texto = (d.grande ? d.grande + (d.data ? "\n" + d.data : "") : "Olá!") + "\n\n" + paragrafos.join("\n\n") + (d.botao_link ? "\n\n" + (d.botao_texto || "Abrir") + ": " + d.botao_link : "") +
     "\n\n--\nRecebes este email porque pediste alertas no site da APAEF.\nJá não queres? Sai aqui (um clique): " + sair + "\n" + (d.teste ? "(Email de teste: só foi enviado a ti.)\n" : "");
-  const lembrete = d.grande ? '<p style="font-size:28px;line-height:1.2;font-weight:bold;margin:6px 0 14px">' + esc(d.grande) + "</p>" +
-    (d.data ? '<p style="margin:0 0 16px"><span style="background:#f4c20d;border:2px solid #222;border-radius:999px;padding:6px 16px;font-weight:bold;font-size:18px;display:inline-block">' + esc(d.data) + "</span></p>" : "") : "";
+  const lembrete = d.grande ? '<p style="font-size:26px;line-height:1.25;font-weight:bold;margin:0 0 6px">' + esc(d.grande) + "</p>" +
+    (d.data ? '<p style="font-size:18px;color:#555;margin:0">' + esc(d.data) + "</p>" : "") : "";
   const html = '<div style="background:#f3ecd9;padding:16px 8px;font-family:Arial,Helvetica,sans-serif">' +
     '<div style="max-width:520px;margin:0 auto;background:#fffaee;border:2px solid #222;border-radius:16px;overflow:hidden">' +
-    '<div style="background:#f4c20d;padding:12px 18px;font-weight:bold;font-size:18px;color:#222;border-bottom:2px solid #222">' + (d.grande ? "⏰ Lembrete · APAEF" : "APAEF · Fão") + '</div>' +
-    '<div style="padding:18px;font-size:16px;line-height:1.5;color:#222">' + lembrete +
+    (d.grande ? "" : '<div style="background:#f4c20d;padding:12px 18px;font-weight:bold;font-size:18px;color:#222;border-bottom:2px solid #222">APAEF · Fão</div>') +
+    '<div style="padding:' + (d.grande ? "22px 18px" : "18px") + ';font-size:16px;line-height:1.5;color:#222">' + lembrete +
     (d.imagem ? '<p style="margin:0 0 14px"><img src="cid:partilha" alt="" style="width:100%;max-width:484px;border-radius:12px;display:block"></p>' : "") +
     (d.grande ? "" : "<p>Olá!</p>") + paragrafos.map(p => "<p>" + esc(p) + "</p>").join("") +
     (d.botao_link ? '<p style="margin:20px 0"><a href="' + esc(d.botao_link) + '" style="background:#f4c20d;color:#222;padding:12px 20px;border:2px solid #222;border-radius:12px;text-decoration:none;font-weight:bold;display:inline-block">' + esc(d.botao_texto || "Abrir") + "</a></p>" : "") +
