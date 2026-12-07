@@ -1,6 +1,6 @@
 // Alertas por email: o sino 🔔 no Calendário abre uma janela para pedir (ou deixar) os alertas.
-// PARA ABRIR A TODOS OS VISITANTES: mudar a linha abaixo para true (e mais nada).
-const ALERTAS_PARA_TODOS = false;
+// true = o sino aparece a todos os visitantes (aberto a 7/12/2026). Para voltar só à equipa: false (e o sino só aparece com ?alertas=1).
+const ALERTAS_PARA_TODOS = true;
 // Enquanto for false, o sino só aparece com o parâmetro ?alertas=1 no endereço do calendário (equipa).
 const ALERTAS_VISIVEL = ALERTAS_PARA_TODOS || /[?&]alertas=1(&|$)/.test(location.search);
 
@@ -84,12 +84,19 @@ const ALERTAS_VISIVEL = ALERTAS_PARA_TODOS || /[?&]alertas=1(&|$)/.test(location
         try {
           const r = await post({ evento: "alerta_inscrever", email, rgpd: true, site_web: f.site_web.value });
           if (!r.ok) throw new Error(r.erro || "erro");
-          desenhar("pronto");
+          desenhar(r.ja ? "ja" : "confirmar-email");
         } catch (e) {
-          erro.textContent = "Não foi possível agora. Tenta outra vez daqui a pouco.";
+          erro.textContent = e.message === "limite" ? "Hoje já enviámos muitos emails. Tenta outra vez amanhã, por favor." : "Não foi possível agora. Tenta outra vez daqui a pouco.";
           b.disabled = false; b.textContent = "Quero receber alertas";
         }
       });
+    } else if (vista === "confirmar-email") {
+      corpo.innerHTML = `<h2 id="al-titulo">Quase pronto!</h2><p>Enviámos-te um email. Abre-o e carrega em “Sim, quero os alertas” para confirmares. Só depois começas a receber alertas.</p><p>Não chegou? Vê o spam.</p>
+        <button class="botao" type="button" data-fechar>Fechar</button>`;
+    } else if (vista === "ja") {
+      corpo.innerHTML = `<h2 id="al-titulo">Já estás na lista</h2><p>Este email já recebe os alertas.</p><button class="botao" type="button" data-fechar>Fechar</button>`;
+    } else if (vista === "confirmado") {
+      corpo.innerHTML = `<h2 id="al-titulo">Confirmado!</h2><p>Vais receber um email quando houver um papel novo ou uma atividade nova. Em cada email há um link para sair.</p><button class="botao" type="button" data-fechar>Fechar</button>`;
     } else if (vista === "pronto") {
       corpo.innerHTML = `<h2 id="al-titulo">Pronto!</h2><p>Obrigado! Vais receber um email quando houver novidades.</p>
         <button class="botao" type="button" data-fechar>Fechar</button>`;
@@ -141,6 +148,15 @@ const ALERTAS_VISIVEL = ALERTAS_PARA_TODOS || /[?&]alertas=1(&|$)/.test(location
 
   // O link "Já não quero" de cada email: calendario.html?sair=1&e=…&c=… (funciona para toda a gente, mesmo sem o sino).
   const q = new URLSearchParams(location.search);
+  if (q.get("confirmar") === "1") {
+    const confirmar = () => {
+      abrir("a-sair");
+      post({ evento: "alerta_confirmar", email: q.get("e") || "", codigo: q.get("c") || "" })
+        .then(r => { if (r.ok) desenhar("confirmado"); else { corpo.innerHTML = '<h2 id="al-titulo">Este link não funciona</h2><p>Pede os alertas outra vez no sino do calendário.</p>'; } })
+        .catch(() => { corpo.innerHTML = '<h2 id="al-titulo">Não foi possível agora</h2><p>Tenta outra vez daqui a pouco.</p>'; });
+    };
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", confirmar); else confirmar();
+  }
   if (q.get("sair") === "1") {
     const correr = () => {
       abrir("a-sair");

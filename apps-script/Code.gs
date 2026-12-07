@@ -29,6 +29,7 @@ function doPost(e) {
   if (dados.evento === "alerta_inscrever") return seguroPerdido(inscreverAlerta, dados);
   if (dados.evento === "alerta_sair") return seguroPerdido(sairAlerta, dados);
   if (dados.evento === "alerta_sair_email") return seguroPerdido(sairAlertaEmail, dados);
+  if (dados.evento === "alerta_confirmar") return seguroPerdido(confirmarAlerta, dados);
   if (dados.evento === "alertas_temporizador") return seguroPerdido(temporizadorAlertas, dados);
   if (dados.evento === "alerta_partilha") return seguroPerdido(enviarPartilhaEmail, dados);
   limparCache();
@@ -2029,11 +2030,62 @@ function inscreverAlerta(d) {
   lock.waitLock(20000);
   try {
     const aba = abaAlertas();
-    const v = aba.getDataRange().getValues().slice(1);
-    if (v.some(l => String(l[0]).toLowerCase() === email)) return json({ ok: true, ja: true });
-    if (v.length >= ALERTAS_MAX) return json({ ok: false, erro: "cheio" });
-    aba.appendRow([email, agoraLisboa(), "ativo", Utilities.getUuid().replace(/-/g, "")]);
-    return json({ ok: true });
+    const v = aba.getDataRange().getValues();
+    // Pedidos que ninguém confirmou em 7 dias saem da lista.
+    for (let i = v.length - 1; i >= 1; i--) {
+      if (String(v[i][2]).trim() === "por confirmar" && (new Date() - new Date(String(v[i][1]).replace(" ", "T") + ":00")) > 7 * 864e5) { aba.deleteRow(i + 1); v.splice(i, 1); }
+    }
+    const linhas = v.slice(1);
+    const l = linhas.find(x => String(x[0]).toLowerCase() === email);
+    if (l && String(l[2]).trim() === "ativo") return json({ ok: true, ja: true });
+    if (!l && linhas.length >= ALERTAS_MAX) return json({ ok: false, erro: "cheio" });
+    if (MailApp.getRemainingDailyQuota() < ALERTAS_RESERVA + 20) return json({ ok: false, erro: "limite" });   // fica sempre folga para os outros avisos do site
+    if (l) {
+      // Já pediu e ainda não confirmou: manda outra vez o email, no máximo uma vez por hora.
+      if ((new Date() - new Date(String(l[1]).replace(" ", "T") + ":00")) < 36e5) return json({ ok: true, confirmar: true });
+      enviarConfirmacaoAlerta(email, String(l[3]));
+      const n = linhas.indexOf(l) + 2;
+      aba.getRange(n, 2).setNumberFormat("@").setValue(agoraLisboa());
+      return json({ ok: true, confirmar: true });
+    }
+    const codigo = Utilities.getUuid().replace(/-/g, "");
+    aba.appendRow([email, agoraLisboa(), "por confirmar", codigo]);
+    enviarConfirmacaoAlerta(email, codigo);
+    return json({ ok: true, confirmar: true });
+  } finally { lock.releaseLock(); }
+}
+
+function enviarConfirmacaoAlerta(email, codigo) {
+  const nome = configValor("alertas_nome") || "APAEF";
+  const ok = ALERTAS_SITE + "calendario.html?confirmar=1&e=" + encodeURIComponent(email) + "&c=" + encodeURIComponent(codigo);
+  const texto = "Olá!\n\nAlguém pediu alertas da APAEF com este email. Se foste tu, confirma aqui (um clique):\n" + ok +
+    "\n\nSe não foste tu, não faças nada: não vamos enviar mais nenhum email.\n";
+  const html = '<div style="font-family:sans-serif;font-size:16px;line-height:1.5;max-width:520px"><p>Olá!</p>' +
+    "<p>Alguém pediu alertas da APAEF com este email. Se foste tu, confirma aqui:</p>" +
+    '<p><a href="' + ok + '" style="background:#f4c20d;color:#222;padding:12px 18px;border-radius:10px;text-decoration:none;font-weight:bold">Sim, quero os alertas</a></p>' +
+    '<p style="font-size:14px;color:#666">Se não foste tu, não faças nada: não vamos enviar mais nenhum email.</p></div>';
+  const o = { to: email, subject: "APAEF: confirma o teu email", body: texto, htmlBody: html, name: nome };
+  const resp = configValor("alertas_responder");
+  if (resp) o.replyTo = resp;
+  MailApp.sendEmail(o);
+}
+
+// Site: link "Sim, quero os alertas" do email de confirmação.
+function confirmarAlerta(d) {
+  const email = limpar(d.email, 120).toLowerCase(), codigo = limpar(d.codigo, 64);
+  if (!emailOk(email) || codigo.length < 16) return json({ ok: false, erro: "link" });
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const aba = abaAlertas();
+    const v = aba.getDataRange().getValues();
+    for (let i = 1; i < v.length; i++) {
+      if (String(v[i][0]).toLowerCase() === email && String(v[i][3]) === codigo) {
+        aba.getRange(i + 1, 3).setValue("ativo");
+        return json({ ok: true });
+      }
+    }
+    return json({ ok: false, erro: "link" });
   } finally { lock.releaseLock(); }
 }
 
