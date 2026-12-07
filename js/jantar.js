@@ -100,7 +100,7 @@ function erroJantar(r, f, caixaErro) {
       const caixa = document.querySelector(".lugares");
       caixa.querySelector(".lugares-livres").textContent = livres;
       caixa.querySelector(".lugares-limite").textContent = r.limite;
-      caixa.querySelector(".lugares-barra span").style.width = Math.round(100 * r.reservados / r.limite) + "%";
+      caixa.querySelector(".lugares-barra span").style.width = Math.min(100, Math.round(100 * r.reservados / r.limite)) + "%";
       caixa.hidden = false;
       if (r.fechado) fecharJantar(form, false);
       else if (livres <= 0) fecharJantar(form, true);
@@ -147,10 +147,6 @@ function erroJantar(r, f, caixaErro) {
     }
     if (pratos() !== comem()) {
       erro.textContent = "O número de pratos (carne + peixe) tem de ser igual ao de adultos + crianças (" + comem() + ").";
-      return;
-    }
-    if (livres !== null && comem() > livres) {
-      erro.textContent = "Só há " + livres + " lugares livres. Tira algumas pessoas, por favor.";
       return;
     }
     if (!form.checkValidity()) {
