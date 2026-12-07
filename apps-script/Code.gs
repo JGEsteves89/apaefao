@@ -60,7 +60,7 @@ const CAMPOS_FORMULARIO = {
 
 // Jantar de Natal: limite de 220 pessoas. Contam adultos, crianças, convidados e equipa inscrita; NÃO contam os bebés (ao colo) nem a equipa que trabalha durante a ceia (coluna "durante" = sim na folha jantar). Os últimos 10 lugares ficam fora do limite do site (Jose, 4/12/2026).
 const JANTAR_LIMITE = 220;
-const JANTAR_FECHA = new Date("2026-12-07T00:00:00Z"); // inscrições fecham no fim de domingo 6/12 (Lisboa = UTC+0). Igual em js/jantar.js.
+// Sem prazo: o limite de data foi retirado a 7/12/2026 (pedido do Jose). Só fecha quando não há lugares.
 const JANTAR_LUGARES = ["adultos", "criancas", "ajudantes"];
 function pessoasJantar(linha) {
   return JANTAR_LUGARES.reduce((t, c) => t + (parseInt(linha[c], 10) || 0), 0);
@@ -72,7 +72,7 @@ function lugaresJantar() {
     const [cab, ...linhas] = aba.getDataRange().getValues();
     linhas.forEach(l => { const o = {}; cab.forEach((c, i) => { o[c] = l[i]; }); if (String(o.durante || "").trim().toLowerCase() !== "sim") reservados += pessoasJantar(o); });
   }
-  return { limite: JANTAR_LIMITE, reservados, disponiveis: Math.max(0, JANTAR_LIMITE - reservados), fechado: new Date() >= JANTAR_FECHA };
+  return { limite: JANTAR_LIMITE, reservados, disponiveis: Math.max(0, JANTAR_LIMITE - reservados), fechado: false };
 }
 
 // Resumo do jantar (folha "jantar_resumo", refeita a cada reserva): quantas pessoas vamos ter, pratos, e a lista de nomes de quem não paga (equipa, funcionários, convidados).
@@ -141,7 +141,6 @@ function guardarFormulario(dados) {
   if ((dados.evento === "socio" || dados.evento === "jantar") && dados.rgpd !== true) return json({ ok: false, erro: "sem rgpd" });
   // Jantar: uma reserva de cada vez (para não passar o limite), e recusa depois do prazo ou sem lugares (2/12/2026).
   if (dados.evento === "jantar") {
-    if (new Date() >= JANTAR_FECHA) return json({ ok: false, erro: "fechado" });
     const lock = LockService.getScriptLock();
     lock.waitLock(30000);
     try { return guardarFormularioJantar(dados); } finally { lock.releaseLock(); }

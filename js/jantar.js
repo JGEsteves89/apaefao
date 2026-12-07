@@ -1,6 +1,6 @@
 // Jantar de Natal 12/12: reserva online (folha "jantar" da Sheet), total calculado e dados para pagar.
-// Para fechar as reservas mais cedo: mudar JANTAR_FECHA para a data de hoje. O limite de lugares está no Code.gs (JANTAR_LIMITE).
-const JANTAR_FECHA = new Date("2026-12-07T00:00:00Z"); // fecha no fim de domingo 6/12 (Lisboa = UTC+0 em dezembro)
+// O limite de lugares está no Code.gs (JANTAR_LIMITE).
+// Sem prazo de data (retirado a 7/12/2026): o formulário só fecha quando esgotam os lugares.
 const PRECO_ADULTO = 15, PRECO_CRIANCA = 5;
 // Registo da equipa: apaefao.pt/jantar.html?equipa=1 = formulário só para contar (equipa APAEF, funcionários da escola, convidados): nome + prato por pessoa, sem preços. Uma linha por pessoa na folha "jantar" (tipo = equipa).
 // Convidados: apaefao.pt/jantar.html?convidados=1 = igual, mas para convidados (só o próprio, sem acompanhante). 2/12/2026.
@@ -60,7 +60,6 @@ function erroJantar(r, f, caixaErro) {
     return;
   }
 
-  if (new Date() >= JANTAR_FECHA) fecharJantar(form, false);
 
   // Alunos: nome + sala; "+ Outro aluno" junta mais uma linha.
   const alunos = document.getElementById("alunos");
@@ -190,7 +189,6 @@ function erroJantar(r, f, caixaErro) {
     const erroE = fe.querySelector(".erro-form");
     const caixa = document.getElementById("acompanhantes");
     let n = 0;
-    if (new Date() >= JANTAR_FECHA) { fecharJantar(fe, false); return; }
     fe.hidden = false;
     // Ao abrir: se já não há lugares ou passou o prazo, fecha logo.
     if (!MODO_TESTE) fetch(ENDPOINT + "?acao=jantar", { signal: AbortSignal.timeout(15000) }).then(r => r.json()).then(r => {
