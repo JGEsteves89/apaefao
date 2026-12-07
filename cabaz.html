@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cabaz do 4.º ano — APAEF Fão</title>
+  <meta name="description" content="Página interna da APAEF.">
+  <meta name="theme-color" content="#ebce58">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="icon" href="favicon-96.png" type="image/png" sizes="96x96">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=20261207a">
+  <link rel="preconnect" href="https://script.google.com">
+  <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+</head>
+<body>
+  <header class="topo">
+    <div class="wrap">
+      <a class="marca" href="./"><img src="img/logo.png" alt="Logótipo da APAEF" width="52" height="52"><span>APAEF</span></a>
+    </div>
+  </header>
+
+  <main class="wrap pagina">
+    <h1 class="titulo-pagina">Cabaz do 4.º ano</h1>
+    <p class="intro">Rifa do Jantar de Natal (12 de dezembro) para a visita de finalistas. Só para a Catarina e a Raquel.</p>
+    <p class="vazio" id="cb-sem-chave" hidden>Falta a chave. Abre o link que recebeste.</p>
+
+    <div id="cb-tudo" hidden>
+      <p class="cb-contas" id="cb-contas">A carregar…</p>
+
+      <section class="tf-seccao" id="cb-falta-caixa" hidden>
+        <h2 class="tf-titulo">Ainda falta pedir <small id="cb-falta-n"></small></h2>
+        <p class="cb-dica">Toca num item para o juntar à lista.</p>
+        <div class="cb-falta" id="cb-falta"></div>
+      </section>
+
+      <section class="tf-seccao">
+        <h2 class="tf-titulo">O que já temos <small id="cb-tem-n"></small></h2>
+        <div id="cb-lista" aria-live="polite"><p class="vazio">A carregar…</p></div>
+      </section>
+
+      <form class="formulario tf-form" id="cb-form">
+        <h2 class="tf-form-titulo">Juntar item</h2>
+        <label>Item<input type="text" id="cb-item" maxlength="120" required></label>
+        <div class="tf-linha">
+          <label>Quem dá <small>(família / aluno)</small><input type="text" id="cb-quem" maxlength="80"></label>
+          <label>Turma<input type="text" id="cb-turma" maxlength="10" placeholder="4A"></label>
+          <label>Estado<select id="cb-estado"><option>Prometido</option><option>Entregue</option></select></label>
+        </div>
+        <label>Notas <small>(opcional)</small><input type="text" id="cb-notas" maxlength="300"></label>
+        <button class="botao" type="submit" id="cb-juntar">Juntar</button>
+        <p class="pn-estado" id="cb-estado-msg" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/comum.js?v=20261120b"></script>
+  <script src="js/cabaz.js?v=20261207a"></script>
+</body>
+</html>

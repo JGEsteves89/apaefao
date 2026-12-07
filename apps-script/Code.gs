@@ -26,6 +26,8 @@ function doPost(e) {
   if (dados.evento === "jantar_entrada") return seguroPerdido(listaEntradaJantar, dados);
   if (dados.evento === "jantar_entrou") return seguroPerdido(entrouJantar, dados);
   if (dados.evento === "tarefa") return seguroPerdido(mudarTarefa, dados);
+  if (dados.evento === "cabaz") return seguroPerdido(listaCabaz, dados);
+  if (dados.evento === "cabaz_item") return seguroPerdido(mudarCabaz, dados);
   if (dados.evento === "alerta_inscrever") return seguroPerdido(inscreverAlerta, dados);
   if (dados.evento === "alerta_sair") return seguroPerdido(sairAlerta, dados);
   if (dados.evento === "alerta_sair_email") return seguroPerdido(sairAlertaEmail, dados);
@@ -1983,6 +1985,60 @@ function mudarTarefa(d) {
     if (d.op === "mudar") {
       Object.keys(max).forEach(c => { if (c in d) aba.getRange(t._l, col(c)).setValue(semFormula(limpar(d[c], max[c]))); });
       if ("feito" in d) aba.getRange(t._l, col("feito")).setValue(!!d.feito);
+      return json({ ok: true });
+    }
+    return json({ ok: false, erro: "op" });
+  } finally { lock.releaseLock(); }
+}
+
+
+// ---------- Cabaz do 4.º ano (cabaz.html, 7/12/2026) ----------
+// Página privada da Catarina e da Raquel. Chave própria na aba "config" (cabaz_chave). Tudo por POST.
+// Aba "cabaz": id, item, quem, turma, estado (Prometido / Entregue), notas. Cria-se sozinha.
+const CABAZ_CAMPOS = ["id", "item", "quem", "turma", "estado", "notas"];
+function chaveCabazOk(c) {
+  const chave = configValor("cabaz_chave");
+  return chave.length >= 12 && String(c || "") === chave;
+}
+function abaCabaz() {
+  const livro = SpreadsheetApp.getActiveSpreadsheet();
+  let aba = livro.getSheetByName("cabaz");
+  if (!aba) { aba = livro.insertSheet("cabaz"); aba.appendRow(CABAZ_CAMPOS); }
+  return aba;
+}
+function listaCabaz(d) {
+  if (!chaveCabazOk(d.chave)) return json({ ok: false, erro: "chave" });
+  const lista = lerTarefas(abaCabaz()).map(o => ({
+    id: String(o.id), item: String(o.item || ""), quem: String(o.quem || ""), turma: String(o.turma || ""),
+    estado: String(o.estado || "") === "Entregue" ? "Entregue" : "Prometido", notas: String(o.notas || "")
+  }));
+  return json({ ok: true, lista });
+}
+// op: nova (item, quem, turma, estado, notas) · mudar (id + campos) · apagar (id)
+function mudarCabaz(d) {
+  if (!chaveCabazOk(d.chave)) return json({ ok: false, erro: "chave" });
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const aba = abaCabaz();
+    const cab = aba.getRange(1, 1, 1, aba.getLastColumn()).getValues()[0].map(c => String(c).trim());
+    const col = c => cab.indexOf(c) + 1;
+    const lista = lerTarefas(aba);
+    const max = { item: 120, quem: 80, turma: 10, notas: 300 };
+    const estadoOk = v => (String(v) === "Entregue" ? "Entregue" : "Prometido");
+    if (d.op === "nova") {
+      const o = { id: Utilities.getUuid().slice(0, 8), estado: estadoOk(d.estado) };
+      Object.keys(max).forEach(c => { o[c] = semFormula(limpar(d[c], max[c])); });
+      if (!o.item) return json({ ok: false, erro: "texto" });
+      aba.appendRow(cab.map(c => (c in o ? o[c] : "")));
+      return json({ ok: true, id: o.id });
+    }
+    const t = lista.find(o => String(o.id) === String(d.id));
+    if (!t) return json({ ok: false, erro: "id" });
+    if (d.op === "apagar") { aba.deleteRow(t._l); return json({ ok: true }); }
+    if (d.op === "mudar") {
+      Object.keys(max).forEach(c => { if (c in d) aba.getRange(t._l, col(c)).setValue(semFormula(limpar(d[c], max[c]))); });
+      if ("estado" in d) aba.getRange(t._l, col("estado")).setValue(estadoOk(d.estado));
       return json({ ok: true });
     }
     return json({ ok: false, erro: "op" });

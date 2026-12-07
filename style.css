@@ -1408,3 +1408,15 @@ header.topo .menu { order: 2; margin-left: auto; align-items: center; }
   .tf-seta { width: 28px; height: 30px; }
 }
 .tf-texto.urgente { color: #b3261e; font-weight: 800; }
+
+/* Cabaz do 4.º ano (cabaz.html, 7/12/2026) */
+.cb-contas { font-weight: 700; color: var(--suave); margin: 0 0 6px; font-size: 18px; }
+.cb-contas b { color: var(--tinta); font-size: 22px; }
+.cb-dica { margin: 0; padding: 8px 14px 0; color: var(--suave); font-size: 15px; }
+.cb-falta { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 14px 14px; }
+.cb-desejo { font: inherit; font-weight: 700; font-size: 15px; background: #fff; border: 1.5px solid var(--linha); border-radius: 999px; padding: 6px 12px; cursor: pointer; color: var(--tinta); }
+.cb-desejo:hover { background: var(--sol-claro); }
+.cb-estado { font: inherit; font-weight: 800; font-size: 13px; border: 0; border-radius: 999px; padding: 6px 12px; cursor: pointer; flex: none; }
+.cb-prom { background: var(--sol-claro); color: var(--tinta); }
+.cb-ok { background: #d8f0d2; color: #1f5c14; }
+.tf-form label small { font-weight: 400; color: var(--suave); }
