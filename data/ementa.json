@@ -1,5 +1,5 @@
 {
-  "atualizado": "2026-11-30T09:52:43Z",
+  "atualizado": "2026-12-12T13:39:57Z",
   "fonte": "SIGA / Nortake",
   "semanas": [
     {
@@ -183,6 +183,68 @@
           "horticolas": "Salada de alface",
           "sobremesa": "Fruta da época",
           "proteina": "carne",
+          "sem_aulas": false,
+          "nota": ""
+        }
+      ]
+    },
+    {
+      "inicio": "2026-12-14",
+      "fim": "2026-12-18",
+      "pdf": "",
+      "dias": [
+        {
+          "data": "2026-12-14",
+          "sopa": "Sopa de feijão-verde e cenoura",
+          "prato": "Filetes de pescada panados no forno. Arroz de brócolos, cenoura e repolho",
+          "vegetariano": "Nuggets de grão-de-bico no forno. Arroz de brócolos, cenoura e repolho",
+          "horticolas": "Salada de alface e milho",
+          "sobremesa": "Fruta da época",
+          "proteina": "peixe",
+          "sem_aulas": false,
+          "nota": ""
+        },
+        {
+          "data": "2026-12-15",
+          "sopa": "Sopa de couve-flor e cenoura",
+          "prato": "Massa à lavrador de frango (frango, massa macarronete, feijão vermelho, penca e cenoura)",
+          "vegetariano": "Massa à lavrador vegetariana (massa macarronete, feijão vermelho, penca e cenoura)",
+          "horticolas": "Brócolos, cenoura e feijão verde salteados",
+          "sobremesa": "Mousse de chocolate",
+          "proteina": "carne",
+          "sem_aulas": false,
+          "nota": ""
+        },
+        {
+          "data": "2026-12-16",
+          "sopa": "Sopa de alho francês e abóbora",
+          "prato": "Salmão grelhado. Arroz branco",
+          "vegetariano": "Ervilhas guisadas com cenoura e cogumelos. Arroz branco",
+          "horticolas": "Salada de alface",
+          "sobremesa": "Fruta da época",
+          "proteina": "peixe",
+          "sem_aulas": false,
+          "nota": ""
+        },
+        {
+          "data": "2026-12-17",
+          "sopa": "Creme de lentilhas e curgete",
+          "prato": "Bolonhesa de novilho estufado em tomate, cenoura e repolho. Massa esparguete cozida",
+          "vegetariano": "Bolonhesa de soja estufada em tomate, cenoura e repolho. Massa esparguete cozida",
+          "horticolas": "Salada de alface e tomate",
+          "sobremesa": "Fruta da época",
+          "proteina": "carne",
+          "sem_aulas": false,
+          "nota": ""
+        },
+        {
+          "data": "2026-12-18",
+          "sopa": "Sopa de brócolos e curgete",
+          "prato": "Salada russa (atum, ovo, batata, cenoura e ervilhas cozidas) com azeite",
+          "vegetariano": "Salada russa vegetariana (feijão frade, batata, cenoura e ervilhas cozido) com azeite",
+          "horticolas": "Cenoura, repolho e couve-flor cozidos",
+          "sobremesa": "Fruta da época",
+          "proteina": "peixe",
           "sem_aulas": false,
           "nota": ""
         }
