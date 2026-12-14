@@ -109,6 +109,8 @@ function mostrarCarregar(el, contador) {
   };
 }
 
+const NOVOS_PRIMEIRO = 6;   // quantos apoiantes recentes aparecem primeiro
+
 async function grelhaApoiantes(el, contador) {
   const parar = mostrarCarregar(el, contador);
   const lista = await carregarApoiantes(el);
@@ -132,10 +134,13 @@ function desenharGrelha(el, contador, lista, quieto) {
   // Ordem: 1.º grande, os altos com dois pequenos ao lado, os largos, os outros grandes, o resto.
   const por = { grande: [], alto: [], largo: [], pequeno: [] };
   publicos.sort((x, y) => x[0].nome.localeCompare(y[0].nome, "pt")).forEach(p => por[tamanho(p[0])].push(p));
-  const ordem = [
+  const resto = [
     ...por.grande.slice(0, 1), ...por.alto, ...por.pequeno.splice(0, 2 * por.alto.length),
     ...por.largo, ...por.grande.slice(1), ...por.pequeno,
   ];
+  // Os mais recentes (últimas linhas da folha) vêm primeiro, do mais novo para o mais antigo (pedido da Raquel, 14/12).
+  const recentes = [...publicos].sort((x, y) => y[1] - x[1]).slice(0, NOVOS_PRIMEIRO);
+  const ordem = [...recentes, ...resto.filter(p => !recentes.includes(p))];
   ordem.forEach(([a, i]) => {
     const c = cartaoApoiante(a, i);
     c.classList.add(tamanho(a));
