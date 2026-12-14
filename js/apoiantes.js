@@ -110,6 +110,7 @@ function mostrarCarregar(el, contador) {
 }
 
 const PRIMEIROS = ["Restaurante Cláudia Maria", "Junta de Freguesia de Fão", "EstufasMinho"];   // ficam no topo, antes dos mais recentes
+const SEM_DESTAQUE = ["Pastelaria Morena", "Pastelaria Doce Vila"];   // entram na lista normal, nunca no topo (pedido da Daniela, 14/12)
 const NOVOS_PRIMEIRO = 8;   // quantos apoiantes recentes aparecem primeiro
 
 async function grelhaApoiantes(el, contador) {
@@ -141,7 +142,7 @@ function desenharGrelha(el, contador, lista, quieto) {
   ];
   // Os mais recentes (últimas linhas da folha) vêm primeiro, do mais novo para o mais antigo (pedido da Raquel, 14/12).
   const fixos = PRIMEIROS.map(n => publicos.find(([a]) => a.nome === n)).filter(Boolean);   // nomes que ficam sempre no topo (pedido da Daniela, 14/12)
-  const recentes = [...fixos, ...[...publicos].sort((x, y) => y[1] - x[1]).filter(p => !fixos.includes(p)).slice(0, NOVOS_PRIMEIRO)];
+  const recentes = [...fixos, ...[...publicos].sort((x, y) => y[1] - x[1]).filter(p => !fixos.includes(p) && !SEM_DESTAQUE.includes(p[0].nome)).slice(0, NOVOS_PRIMEIRO)];
   const ordem = [...recentes, ...resto.filter(p => !recentes.includes(p))];
   ordem.forEach(([a, i]) => {
     const c = cartaoApoiante(a, i);
