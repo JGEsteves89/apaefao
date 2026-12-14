@@ -109,7 +109,7 @@ function mostrarCarregar(el, contador) {
   };
 }
 
-const NOVOS_PRIMEIRO = 6;   // quantos apoiantes recentes aparecem primeiro
+const NOVOS_PRIMEIRO = 8;   // quantos apoiantes recentes aparecem primeiro
 
 async function grelhaApoiantes(el, contador) {
   const parar = mostrarCarregar(el, contador);
