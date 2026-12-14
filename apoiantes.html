@@ -45,7 +45,7 @@
             <a href="noticias.html"><span aria-hidden="true">📰</span>Notícias</a>
             <a href="ementa.html"><span aria-hidden="true">🍽️</span>Ementa</a>
           </div>
-        </details>
+        </section>
         <details class="menu-mais">
           <summary><span aria-hidden="true">🛝</span>Ajudar a escola <i class="seta" aria-hidden="true">▾</i></summary>
           <div class="menu-mais-lista">
@@ -55,7 +55,7 @@
             <a href="ajudar.html"><span aria-hidden="true">🎁</span>Quero oferecer algo</a>
             <a href="apoiantes.html"><span aria-hidden="true">💛</span>Apoiantes</a>
           </div>
-        </details>
+        </section>
         <details class="menu-mais">
           <summary><span aria-hidden="true">🌻</span>A APAEF <i class="seta" aria-hidden="true">▾</i></summary>
           <div class="menu-mais-lista">
@@ -64,7 +64,7 @@
             <a href="sugestoes.html"><span aria-hidden="true">💬</span>Sugestões</a>
             <a href="links.html"><span aria-hidden="true">🔗</span>Links úteis</a>
           </div>
-        </details>
+        </section>
       </nav>
     </div>
   </header>
@@ -75,6 +75,7 @@
       <h1 class="titulo-pagina">Obrigado! 💛</h1>
       <p class="contador-linha">Este ano letivo já contamos com o apoio de <span class="contador" id="contador">0</span> empresas e amigos.</p>
       <p class="nota">Ofereceram prémios e produtos para as atividades da APAEF de 2026/27. Obrigado também a todos os que nos ajudaram nos anos anteriores! Visita-os!</p>
+      <p class="nota"><a class="pedido-atalho" href="#pedido-lista"><b>Ajudou e não aparece na lista? Diga-nos ↓</b></a></p>
     </div>
     <section class="jardim-seccao" id="jardim">
     <div class="jardim-topo">
@@ -119,8 +120,9 @@
       <span><b>Planta a tua flor</b><small>Um prémio, bolos para a feira, roupa… Demora 1 minuto.</small></span>
       <span class="seta" aria-hidden="true">›</span>
     </a>
-    <details class="pedido-lista" id="pedido-lista">
-      <summary>Ajudou e não aparece na lista? Diga-nos</summary>
+    <section class="pedido-lista" id="pedido-lista" aria-labelledby="pedido-titulo">
+      <h2 id="pedido-titulo">Ajudou e não aparece na lista? Diga-nos</h2>
+      <p class="pedido-intro">Ajudou a APAEF e não vê o seu nome aqui? Preencha e a Direção confirma.</p>
       <form id="form-pedido" class="formulario" novalidate>
         <label>Nome ou empresa
           <input name="nome" required maxlength="80" autocomplete="organization">
@@ -139,7 +141,7 @@
         <button class="botao" type="submit">Enviar</button>
       </form>
       <p class="sucesso" id="pedido-ok" hidden tabindex="-1">Recebido! A Direção vai ver e confirmar. Obrigado 💛</p>
-    </details>
+    </section>
     <div class="grelha-apoiantes" data-todos-apoiantes></div>
   </main>
 
