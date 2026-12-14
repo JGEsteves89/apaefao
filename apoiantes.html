@@ -119,6 +119,27 @@
       <span><b>Planta a tua flor</b><small>Um prémio, bolos para a feira, roupa… Demora 1 minuto.</small></span>
       <span class="seta" aria-hidden="true">›</span>
     </a>
+    <details class="pedido-lista" id="pedido-lista">
+      <summary>Ajudou e não aparece na lista? Diga-nos</summary>
+      <form id="form-pedido" class="formulario" novalidate>
+        <label>Nome ou empresa
+          <input name="nome" required maxlength="80" autocomplete="organization">
+        </label>
+        <label>O que ofereceu
+          <input name="oferta" required maxlength="300" placeholder="Ex.: bolos para a feira, um prémio para as rifas…">
+        </label>
+        <label>Contacto <small>(opcional)</small>
+          <input name="contacto" maxlength="120" autocomplete="email" placeholder="Email ou telemóvel">
+        </label>
+        <label>Mensagem <small>(opcional)</small>
+          <textarea name="mensagem" maxlength="300" rows="3"></textarea>
+        </label>
+        <p class="nota">A Direção vê o pedido e confirma. Nada aparece no site sem essa confirmação.</p>
+        <p class="erro-form" role="alert"></p>
+        <button class="botao" type="submit">Enviar</button>
+      </form>
+      <p class="sucesso" id="pedido-ok" hidden tabindex="-1">Recebido! A Direção vai ver e confirmar. Obrigado 💛</p>
+    </details>
     <div class="grelha-apoiantes" data-todos-apoiantes></div>
   </main>
 
@@ -144,6 +165,7 @@
   <script src="js/lumi-cenas.js"></script>
   <script src="js/apoiantes.js?v=20261124a"></script>
   <script src="js/jardim.js?v=23"></script>
+  <script src="js/apoiantes-pedido.js?v=1"></script>
   <!-- Contador de visitas (GoatCounter: sem cookies) -->
   <script data-goatcounter="https://apaefao.goatcounter.com/count"
           async src="//gc.zgo.at/count.js"></script>

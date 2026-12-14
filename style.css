@@ -1420,3 +1420,12 @@ header.topo .menu { order: 2; margin-left: auto; align-items: center; }
 .cb-prom { background: var(--sol-claro); color: var(--tinta); }
 .cb-ok { background: #d8f0d2; color: #1f5c14; }
 .tf-form label small { font-weight: 400; color: var(--suave); }
+
+/* Apoiantes: "Ajudou e não aparece na lista?" (pedido para a Direção validar) */
+.pedido-lista { margin: 0 0 20px; background: var(--cartao); border: 2.5px solid var(--tinta); border-radius: var(--raio); padding: 12px 16px; }
+.pedido-lista summary { cursor: pointer; font-family: "Fredoka", sans-serif; font-size: 18px; list-style: none; }
+.pedido-lista summary::-webkit-details-marker { display: none; }
+.pedido-lista summary::after { content: " ›"; }
+.pedido-lista[open] summary::after { content: " ⌄"; }
+.pedido-lista form { margin-top: 12px; display: grid; gap: 12px; }
+.pedido-lista .sucesso { margin: 12px 0 0; }
