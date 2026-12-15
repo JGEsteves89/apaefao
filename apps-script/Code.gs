@@ -58,6 +58,8 @@ const CAMPOS_FORMULARIO = {
   // Jantar de Natal 12/12 (jantar.html): uma linha por reserva. A coluna "pago" é a tesoureira que marca.
   jantar: { folha: "jantar", campos: ["nome", "telefone", "alunos", "adultos", "criancas", "bebes", "carne", "peixe", "alergias", "pagamento", "total", "rgpd", "pago", "notas", "tipo", "ajudantes", "desconto", "grupo", "com"] },   // tipo = equipa: registo da equipa, funcionários e convidados (?equipa=1): uma linha por pessoa, ajudantes = 1, grupo = quem é, com = quem a registou (2/12/2026)
   sugestao: { folha: "sugestoes", campos: ["tema", "mensagem", "nome", "email", "resposta"] },
+  // Retrospetiva do jantar de Natal (retrospetiva.html, 15/12/2026): anónima, sem nome. 7 respostas livres.
+  retrospetiva: { folha: "retrospetiva", campos: ["correuBem", "correuMal", "minhaArea", "horarios", "pagamentosEntrada", "compras", "mudar"] },
   // Quero ajudar (ajudar.html): cada oferta é uma linha na folha "apoiantes" (ver novoApoiante).
   donativo: { folha: "apoiantes", campos: ["quem", "tipo", "oferta", "validade", "voucher", "para", "valor", "nif", "empresaOuParticular", "nome", "onde", "contacto", "angariadoPor", "mostrar"] },
 };
@@ -168,7 +170,7 @@ function guardarFormularioJantar(dados) {
   }
   if (equipa) dados = equipa[0];
   if (dados.evento === "jantar") dados.notas = "";
-  const valores = f.campos.map(c => limpar(dados[c], c === "mensagem" ? 1500 : c === "oferta" ? 500 : (c === "alergias" || c === "alunos") ? 300 : 120));
+  const valores = f.campos.map(c => limpar(dados[c], (c === "mensagem" || dados.evento === "retrospetiva") ? 1500 : c === "oferta" ? 500 : (c === "alergias" || c === "alunos") ? 300 : 120));
   if (dados.evento === "donativo") novoApoiante(dados);
   else {
     const folha = SpreadsheetApp.getActiveSpreadsheet();
@@ -184,6 +186,7 @@ function guardarFormularioJantar(dados) {
   const assunto = dados.evento === "socio" ? "Nova ficha de sócio: " + valores[0] + " (" + valores[1] + ")"
     : dados.evento === "jantar" ? (equipa ? "Registo no jantar de Natal (não paga, " + equipa.length + (equipa.length === 1 ? " pessoa" : " pessoas") + ": " + equipa.map(p => p.nome + " = " + (p.carne ? "carne" : "peixe")).join("; ") + "): " + valores[17] : "Reserva jantar de Natal: " + valores[0] + " (" + valores[10] + " €)") + (valores[8] ? " — ALERGIAS/VEGETARIANO: " + valores[8] : "") + (valores[13] ? " — " + valores[13] : "")
     : dados.evento === "donativo" ? "Nova oferta: " + valores[9] + " — " + valores[1]
+    : dados.evento === "retrospetiva" ? "Retrospetiva do jantar: nova resposta (anónima)"
     : "Nova sugestão: " + valores[0];
   let texto = f.campos.map((c, i) => c + ": " + valores[i]).join("\n");
   if (dados.evento === "donativo" && dados.mostrar === true) texto += "\n\nPara aparecer no site: folha \"apoiantes\" → marcar \"publicar\".";
