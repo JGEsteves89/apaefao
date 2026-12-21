@@ -1,5 +1,5 @@
 {
-  "atualizado": "2026-12-12T13:39:57Z",
+  "atualizado": "2026-12-21T09:31:46Z",
   "fonte": "SIGA / Nortake",
   "semanas": [
     {
@@ -247,6 +247,68 @@
           "proteina": "peixe",
           "sem_aulas": false,
           "nota": ""
+        }
+      ]
+    },
+    {
+      "inicio": "2026-12-21",
+      "fim": "2026-12-25",
+      "pdf": "",
+      "dias": [
+        {
+          "data": "2026-12-21",
+          "sopa": "Sopa de feijão-verde e cenoura",
+          "prato": "Barras de pescada no forno. Arroz com brócolos, cenoura e milho",
+          "vegetariano": "Barras de grão-de-bico no forno. Arroz com brócolos, cenoura e milho",
+          "horticolas": "Couve-flor, curgete e cenoura salteados",
+          "sobremesa": "Gelatina",
+          "proteina": "peixe",
+          "sem_aulas": false,
+          "nota": ""
+        },
+        {
+          "data": "2026-12-22",
+          "sopa": "Sopa de abóbora e couve-flor",
+          "prato": "Coxas de frango assadas. Massa macarronete cozida",
+          "vegetariano": "Bolonhesa de lentilhas (lentilhas, cenoura e feijão verde). Massa macarronete cozida",
+          "horticolas": "Salada de alface",
+          "sobremesa": "Fruta da época",
+          "proteina": "carne",
+          "sem_aulas": false,
+          "nota": ""
+        },
+        {
+          "data": "2026-12-23",
+          "sopa": "Sopa de alho francês e curgete",
+          "prato": "Tilápia com cebolada. Batata cozida com feijão verde e cenoura",
+          "vegetariano": "Batata cozida com feijão frade, cenoura e feijão verde",
+          "horticolas": "Brócolos, cenoura e feijão verde salteados",
+          "sobremesa": "Fruta da época",
+          "proteina": "peixe",
+          "sem_aulas": false,
+          "nota": ""
+        },
+        {
+          "data": "2026-12-24",
+          "sopa": "",
+          "prato": "",
+          "vegetariano": "",
+          "horticolas": "",
+          "sobremesa": "",
+          "proteina": "",
+          "sem_aulas": true,
+          "nota": "Feriado: Véspera de Natal"
+        },
+        {
+          "data": "2026-12-25",
+          "sopa": "",
+          "prato": "",
+          "vegetariano": "",
+          "horticolas": "",
+          "sobremesa": "",
+          "proteina": "",
+          "sem_aulas": true,
+          "nota": "Feriado: Natal"
         }
       ]
     }
