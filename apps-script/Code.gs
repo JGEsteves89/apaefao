@@ -1631,7 +1631,8 @@ function advento() {
     });
   }
   const res = { pinturas };
-  cache.put("advento", JSON.stringify(res), 300);
+  // A cache do Apps Script só aceita 100 KB: com muitos desenhos fica sem cache (lê a Sheet de cada vez).
+  try { cache.put("advento", JSON.stringify(res), 300); } catch (e) {}
   return res;
 }
 
