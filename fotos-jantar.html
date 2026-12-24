@@ -20,6 +20,10 @@
     #entrada { max-width: 340px; margin: 32px auto; padding: 20px; text-align: center; background: var(--cartao); border: 2px solid var(--tinta); border-radius: var(--raio); box-shadow: 3px 3px 0 var(--tinta); }
     #entrada input { box-sizing: border-box; width: 100%; padding: 12px; font-size: 20px; text-align: center; border: 1.5px solid var(--tinta); border-radius: 12px; margin: 8px 0 12px; }
     #entrada button { font: 800 17px "Nunito", sans-serif; color: var(--tinta); background: var(--sol); border: 2px solid var(--tinta); border-radius: 999px; padding: 10px 24px; cursor: pointer; }
+    #destaque { max-width: 560px; margin: 16px 16px 0; padding: 14px 16px; text-align: center; background: var(--sol); border: 2px solid var(--tinta); border-radius: var(--raio); box-shadow: 3px 3px 0 var(--tinta); }
+    @media (min-width: 600px) { #destaque { margin: 20px auto 0; } }
+    #destaque p { margin: 4px 0; }
+    #destaque a { color: var(--tinta); font-weight: 800; text-decoration: underline; }
     #erro { text-align: center; color: var(--vermelho); min-height: 1.5em; }
     #grelha { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; max-width: 960px; margin: 0 auto 32px; padding: 0 6px; }
     @media (min-width: 640px) { #grelha { grid-template-columns: repeat(5, 1fr); gap: 8px; } }
@@ -43,6 +47,10 @@
     </div>
   </header>
   <main>
+    <aside id="destaque">
+      <p><strong>Queres alguma foto na qualidade máxima?</strong> Fala connosco: <a href="mailto:apaefao@gmail.com?subject=Fotos%20do%20Jantar%20de%20Natal">apaefao@gmail.com</a></p>
+      <p><strong>Queres uma foto impressa?</strong> O fotógrafo Alberto Calheiros faz a impressão. Diz-nos qual é a foto.</p>
+    </aside>
     <h1 class="fotos-titulo">Fotos do Jantar de Natal</h1>
     <p id="conta">Só para quem esteve no jantar.</p>
     <form id="entrada">
