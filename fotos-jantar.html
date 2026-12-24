@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow, noimageindex">
+  <meta name="referrer" content="no-referrer">
+  <title>Fotos do Jantar de Natal — APAEF Fão</title>
+  <meta name="theme-color" content="#ebce58">
+  <meta property="og:title" content="Fotos do Jantar de Natal — APAEF">
+  <meta property="og:image" content="https://apaefao.pt/img/preview.jpg">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=20261120a">
+  <style>
+    [hidden] { display: none !important; }
+    .fotos-titulo { text-align: center; margin: 20px 0 4px; }
+    #conta { text-align: center; color: var(--suave); margin: 0 0 14px; }
+    #entrada { max-width: 340px; margin: 32px auto; padding: 20px; text-align: center; background: var(--cartao); border: 2px solid var(--tinta); border-radius: var(--raio); box-shadow: 3px 3px 0 var(--tinta); }
+    #entrada input { box-sizing: border-box; width: 100%; padding: 12px; font-size: 20px; text-align: center; border: 1.5px solid var(--tinta); border-radius: 12px; margin: 8px 0 12px; }
+    #entrada button { font: 800 17px "Nunito", sans-serif; color: var(--tinta); background: var(--sol); border: 2px solid var(--tinta); border-radius: 999px; padding: 10px 24px; cursor: pointer; }
+    #erro { text-align: center; color: var(--vermelho); min-height: 1.5em; }
+    #grelha { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; max-width: 960px; margin: 0 auto 32px; padding: 0 6px; }
+    @media (min-width: 640px) { #grelha { grid-template-columns: repeat(5, 1fr); gap: 8px; } }
+    #grelha button { all: unset; cursor: pointer; aspect-ratio: 1; background: var(--linha); border-radius: 8px; overflow: hidden; }
+    #grelha button:focus-visible { outline: 3px solid var(--sol-escuro); }
+    #grelha img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    #grelha img:not([src]) { visibility: hidden; }
+    #ver { position: fixed; inset: 0; z-index: 100; background: #0d0b08; color: #fff; display: flex; flex-direction: column; }
+    .palco { position: relative; flex: 1; min-height: 0; }
+    .palco img { width: 100%; height: 100%; object-fit: contain; touch-action: pan-y pinch-zoom; display: block; }
+    #ver button, #baixar { display: grid; place-items: center; min-width: 48px; height: 48px; box-sizing: border-box; border: 2px solid var(--tinta); border-radius: 999px; background: var(--sol); color: var(--tinta); font: 800 16px "Nunito", sans-serif; padding: 0 16px; cursor: pointer; text-decoration: none; }
+    #ver .seta-foto { position: absolute; top: 50%; transform: translateY(-50%); width: 48px; padding: 0; font-size: 28px; opacity: .85; }
+    #ant { left: 8px; } #seg { right: 8px; }
+    .barra { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); }
+  </style>
+</head>
+<body>
+  <header class="topo">
+    <div class="wrap">
+      <a class="marca" href="./"><img src="img/logo.png" alt="Logótipo da APAEF" width="52" height="52"><span>APAEF</span></a>
+    </div>
+  </header>
+  <main>
+    <h1 class="fotos-titulo">Fotos do Jantar de Natal</h1>
+    <p id="conta">Só para quem esteve no jantar.</p>
+    <form id="entrada">
+      <label for="codigo">Escreve o código</label>
+      <input id="codigo" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
+      <button>Ver fotos</button>
+    </form>
+    <p id="erro" role="alert"></p>
+    <div id="grelha"></div>
+  </main>
+  <div id="ver" hidden role="dialog" aria-modal="true" aria-label="Fotografia">
+    <div class="palco">
+      <img id="grande" alt="Fotografia do jantar">
+      <button id="ant" class="seta-foto" aria-label="Anterior">‹</button>
+      <button id="seg" class="seta-foto" aria-label="Seguinte">›</button>
+    </div>
+    <div class="barra"><button id="fechar">✕ Fechar</button><span id="info" aria-live="polite"></span><a id="baixar" download>Guardar</a></div>
+  </div>
+<script>
+if (location.protocol === 'http:' && location.hostname.endsWith('apaefao.pt')) location.replace(location.href.replace('http:', 'https:'));
+const $ = s => document.querySelector(s), PASTA = 'galeria-convidados/';
+let chave, fotos = [], atual = 0;
+
+async function bytes(caminho, fresco) {
+  const r = await fetch(PASTA + caminho, fresco ? { cache: 'no-cache' } : {});
+  if (!r.ok) throw new Error('rede');
+  return new Uint8Array(await r.arrayBuffer());
+}
+const decifrar = d => crypto.subtle.decrypt({ name: 'AES-GCM', iv: d.slice(0, 12) }, chave, d.slice(12));
+const imagem = async caminho => URL.createObjectURL(new Blob([await decifrar(await bytes(caminho))], { type: 'image/jpeg' }));
+
+async function abrir(codigo) {
+  const sal = await bytes('sal', true), lista = await bytes('lista', true);
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(codigo.toLowerCase().replace(/[^a-z0-9]/g, '')), 'PBKDF2', false, ['deriveKey']);
+  chave = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: sal, iterations: 600000 }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  let texto;
+  try { texto = await decifrar(lista); } catch { throw new Error('codigo'); }
+  mostrar(JSON.parse(new TextDecoder().decode(texto)));
+}
+
+// miniaturas: só quando estão perto do ecrã, 6 de cada vez
+const fila = []; let ativos = 0;
+function andar() {
+  while (ativos < 6 && fila.length) {
+    const b = fila.shift(); ativos++;
+    imagem('t/' + b.dataset.i).then(u => b.firstChild.src = u)
+      .catch(() => setTimeout(() => olho.observe(b), 3000)).finally(() => { ativos--; andar(); });
+  }
+}
+const olho = new IntersectionObserver(es => {
+  for (const e of es) if (e.isIntersecting) { olho.unobserve(e.target); fila.push(e.target); }
+  andar();
+}, { rootMargin: '600px' });
+
+function mostrar(lista) {
+  fotos = lista;
+  fotos.forEach((f, k) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.dataset.i = f.i;
+    b.innerHTML = `<img alt="Foto ${k + 1}">`;
+    b.onclick = () => ver(k);
+    $('#grelha').appendChild(b); olho.observe(b);
+  });
+  $('#conta').textContent = `${fotos.length} fotos · carrega numa para a ver em grande`;
+  $('#entrada').hidden = true;
+}
+
+// foto grande (guarda só as vizinhas, para passar depressa sem encher a memória)
+const grandes = new Map();
+function grande(k) {
+  if (!grandes.has(k)) {
+    const p = imagem('f/' + fotos[k].i);
+    p.catch(() => grandes.delete(k));
+    grandes.set(k, p);
+  }
+  return grandes.get(k);
+}
+async function ver(k) {
+  if (k < 0 || k >= fotos.length) return;
+  atual = k;
+  if ($('#ver').hidden) history.pushState({ ver: 1 }, '');
+  $('#ver').hidden = false; document.body.style.overflow = 'hidden';
+  $('#info').textContent = `${k + 1} de ${fotos.length}`;
+  $('#ant').hidden = k === 0; $('#seg').hidden = k === fotos.length - 1;
+  const mini = $('#grelha').children[k].firstChild.getAttribute('src');
+  if (mini) $('#grande').src = mini; else $('#grande').removeAttribute('src');
+  $('#baixar').removeAttribute('href'); $('#baixar').style.visibility = 'hidden';
+  try {
+    const u = await grande(k);
+    if (atual !== k) return;
+    $('#grande').src = u;
+    $('#baixar').href = u; $('#baixar').download = `jantar-natal-apaef-${fotos[k].n}.jpg`; $('#baixar').style.visibility = '';
+    for (const [i, p] of grandes) if (Math.abs(i - k) > 2) { grandes.delete(i); p.then(URL.revokeObjectURL, () => {}); }
+    if (k + 1 < fotos.length) grande(k + 1).catch(() => {});
+  } catch { $('#info').textContent = 'Sem ligação. Tenta outra vez.'; }
+}
+function fechou() { $('#ver').hidden = true; document.body.style.overflow = ''; $('#grelha').children[atual]?.scrollIntoView({ block: 'nearest' }); }
+$('#fechar').onclick = () => history.back();
+addEventListener('popstate', fechou);
+$('#ant').onclick = () => ver(atual - 1);
+$('#seg').onclick = () => ver(atual + 1);
+addEventListener('keydown', e => {
+  if ($('#ver').hidden) return;
+  if (e.key === 'ArrowLeft') ver(atual - 1);
+  if (e.key === 'ArrowRight') ver(atual + 1);
+  if (e.key === 'Escape') history.back();
+});
+let x0;
+$('#grande').addEventListener('touchstart', e => x0 = e.touches.length === 1 ? e.touches[0].clientX : null, { passive: true });
+$('#grande').addEventListener('touchend', e => {
+  if (x0 === null || (window.visualViewport?.scale || 1) > 1.05) return;
+  const d = e.changedTouches[0].clientX - x0;
+  if (Math.abs(d) > 50) ver(atual + (d < 0 ? 1 : -1));
+});
+
+async function entrar(codigo) {
+  $('#erro').textContent = 'A abrir…';
+  try { await abrir(codigo); $('#erro').textContent = ''; }
+  catch (x) { $('#erro').textContent = x.message === 'codigo' ? 'Código errado.' : 'Não abriu. Verifica a ligação e tenta outra vez.'; }
+}
+$('#entrada').onsubmit = e => { e.preventDefault(); entrar($('#codigo').value); };
+
+// o código vem dentro do link (#k=...): o que está depois do # não é enviado ao servidor
+const noLink = new URLSearchParams(location.hash.slice(1)).get('k');
+if (noLink) entrar(noLink);
+addEventListener('hashchange', () => location.reload());
+</script>
+</body>
+</html>
