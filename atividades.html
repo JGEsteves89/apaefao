@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fichas de atividades — APAEF</title>
+<link rel="icon" href="favicon.ico" sizes="any">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=20261202u">
+<style>
+#fa { max-width: 640px; margin: 0 auto; padding: 14px 12px 60px; overflow-wrap: break-word; }
+#fa h1 { font-size: 26px; } #fa h2 { font-size: 20px; margin: 22px 0 8px; } #fa h3 { font-size: 17px; margin: 18px 0 6px; }
+#fa details { background: #fff; border: 1.5px solid var(--tinta); border-radius: 14px; margin: 0 0 8px; }
+#fa summary { cursor: pointer; padding: 12px 14px; } #fa summary small { display: block; color: var(--suave); }
+#fa .corpo { padding: 0 12px 14px; }
+#fa .c { margin: 0 0 10px; } #fa .c b { display: block; font-size: 14px; }
+#fa .l { display: block; height: 28px; border-bottom: 1px solid var(--linha); }
+#fa ul { padding-left: 20px; margin: 4px 0; } #fa ul.check { list-style: none; padding: 0; } #fa ul.check li::before { content: "☐  "; }
+#fa .tw { overflow-x: auto; margin: 0 0 10px; }
+#fa table { width: 100%; border-collapse: collapse; font-size: 14px; }
+#fa th, #fa td { border: 1px solid var(--linha); padding: 6px; text-align: left; vertical-align: top; height: 30px; overflow-wrap: break-word; }
+#fa th { background: var(--sol-claro); }
+#fa .novo { background: var(--sol-claro); border: 1px solid var(--tinta); border-radius: 999px; padding: 0 7px; font-size: 11px; font-weight: 800; vertical-align: middle; }
+#fa .ap { color: #a2461f; background: #fbe6dc; border-radius: 6px; padding: 0 5px; font-size: 13px; font-weight: 700; }
+#fa .nota { color: var(--suave); font-size: 14px; margin: 4px 0 8px; }
+@media print { #fa details { border: 0; } }
+</style>
+</head>
+<body>
+<main id="fa">
+<h1>Fichas de atividades</h1>
+<p id="estado">A abrir…</p>
+<form id="entrada" hidden><input id="codigo" placeholder="Código" autocomplete="off"> <button>Abrir</button></form>
+<div id="conteudo"></div>
+</main>
+<script>
+if (location.protocol === 'http:' && location.hostname.endsWith('apaefao.pt')) location.replace(location.href.replace('http:', 'https:'));
+const $ = s => document.querySelector(s);
+async function abrir(codigo) {
+  $('#estado').textContent = 'A abrir…';
+  try {
+    const d = new Uint8Array(await (await fetch('atividades.dat', { cache: 'no-cache' })).arrayBuffer());
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(codigo.trim().toLowerCase()), 'PBKDF2', false, ['deriveKey']);
+    const chave = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: d.slice(0, 16), iterations: 600000 }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    const t = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: d.slice(16, 28) }, chave, d.slice(28));
+    $('#conteudo').innerHTML = new TextDecoder().decode(t);
+    $('#estado').textContent = ''; $('#entrada').hidden = true;
+  } catch { $('#estado').textContent = 'Código errado ou sem ligação.'; $('#entrada').hidden = false; }
+}
+$('#entrada').onsubmit = e => { e.preventDefault(); abrir($('#codigo').value); };
+const k = new URLSearchParams(location.hash.slice(1)).get('k');
+if (k) abrir(k); else { $('#estado').textContent = ''; $('#entrada').hidden = false; }
+addEventListener('hashchange', () => location.reload());
+</script>
+</body>
+</html>
