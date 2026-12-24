@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow, noimageindex">
+  <meta name="referrer" content="no-referrer">
+  <title>Fotos do Jantar de Natal — APAEF</title>
+  <style>
+    [hidden] { display: none !important; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.5 system-ui, -apple-system, sans-serif; background: #f4ecdb; color: #1f1a14; }
+    button, input { font: inherit; }
+    button { border: 1px solid #e2d5b8; background: #fffaf0; color: inherit; border-radius: 999px; padding: 8px 14px; cursor: pointer; }
+    button.on { background: #ebce58; border-color: #c9a72c; font-weight: 700; }
+    h1 { font-size: 22px; margin: 0 0 8px; }
+    #entrada { max-width: 340px; margin: 18vh auto 0; padding: 0 16px; text-align: center; }
+    #entrada input { width: 100%; padding: 12px; font-size: 20px; text-align: center; border: 1px solid #c9a72c; border-radius: 12px; background: #fff; margin: 8px 0; }
+    #erro { color: #c8452f; min-height: 1.5em; }
+    header { position: sticky; top: 0; z-index: 2; background: #f4ecdb; border-bottom: 1px solid #e2d5b8; padding: 8px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    main { max-width: 960px; margin: 0 auto; }
+    h2 { font-size: 14px; margin: 16px 8px 6px; color: #5f5548; }
+    .g { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 0 4px; }
+    @media (min-width: 640px) { .g { grid-template-columns: repeat(5, 1fr); gap: 8px; } }
+    figure { margin: 0; position: relative; aspect-ratio: 1; background: #e9dfc8; border-radius: 6px; overflow: hidden; cursor: pointer; }
+    figure img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    figure.s::after { content: "✓"; position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; border-radius: 50%; background: #1e8e45; color: #fff; font-weight: 700; display: grid; place-items: center; }
+    figure.s::before { content: ""; position: absolute; inset: 0; border: 4px solid #1e8e45; border-radius: 6px; z-index: 1; }
+    figcaption { position: absolute; max-width: calc(100% - 8px); line-height: 1.25; left: 4px; bottom: 4px; font-size: 11px; background: #000a; color: #fff; padding: 0 5px; border-radius: 4px; }
+    #ver { position: fixed; inset: 0; z-index: 3; background: #000; color: #fff; display: flex; flex-direction: column; }
+    #ver img { flex: 1; min-height: 0; width: 100%; object-fit: contain; touch-action: pan-y pinch-zoom; }
+    #ver nav { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); }
+    #ver button { background: #222; border-color: #444; color: #fff; min-width: 56px; }
+  </style>
+</head>
+<body>
+  <form id="entrada">
+    <h1>Fotos do Jantar de Natal</h1>
+    <label for="codigo">Escreve o código</label>
+    <input id="codigo" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
+    <button class="on">Ver fotos</button>
+    <p id="erro" role="alert"></p>
+  </form>
+  <div id="galeria" hidden>
+    <header>
+      <button data-f="todas" class="on">Todas</button>
+      <button data-f="s">Escolhidas</button>
+      <button data-f="r">Repetidas</button>
+      <button data-f="m">Más</button>
+    </header>
+    <main></main>
+  </div>
+  <div id="ver" hidden>
+    <img alt="Fotografia do jantar">
+    <nav><button id="ant" aria-label="Anterior">‹</button><span id="info"></span><button id="seg" aria-label="Seguinte">›</button><button id="fechar">Fechar</button></nav>
+  </div>
+<script>
+if (location.protocol === 'http:' && location.hostname.endsWith('apaefao.pt')) location.replace(location.href.replace('http:', 'https:'));
+const $ = s => document.querySelector(s), PASTA = 'galeria-natal/';
+let chave;
+
+async function bytes(caminho, fresco) {
+  const r = await fetch(PASTA + caminho, fresco ? { cache: 'no-cache' } : {});
+  if (!r.ok) throw new Error('rede');
+  return new Uint8Array(await r.arrayBuffer());
+}
+const decifrar = d => crypto.subtle.decrypt({ name: 'AES-GCM', iv: d.slice(0, 12) }, chave, d.slice(12));
+const imagem = async caminho => URL.createObjectURL(new Blob([await decifrar(await bytes(caminho))], { type: 'image/jpeg' }));
+
+async function abrir(codigo) {
+  const sal = await bytes('sal', true), lista = await bytes('lista', true);
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(codigo.toLowerCase().replace(/[^a-z0-9]/g, '')), 'PBKDF2', false, ['deriveKey']);
+  chave = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: sal, iterations: 600000 }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  let texto;
+  try { texto = await decifrar(lista); } catch { throw new Error('codigo'); }
+  mostrar(JSON.parse(new TextDecoder().decode(texto)));
+}
+
+// miniaturas: só quando estão perto do ecrã, 6 de cada vez
+const fila = []; let ativos = 0;
+function andar() {
+  while (ativos < 6 && fila.length) {
+    const fig = fila.shift(); ativos++;
+    imagem('t/' + fig.dataset.i).then(u => fig.querySelector('img').src = u)
+      .catch(() => olho.observe(fig)).finally(() => { ativos--; andar(); });
+  }
+}
+const olho = new IntersectionObserver(es => {
+  for (const e of es) if (e.isIntersecting) { olho.unobserve(e.target); fila.push(e.target); }
+  andar();
+}, { rootMargin: '600px' });
+
+function mostrar(grupos) {
+  const main = $('main');
+  let total = 0, escolhidas = 0;
+  const conta = { r: 0, m: 0 };
+  grupos.forEach((g, k) => {
+    const s = document.createElement('section'), caixa = document.createElement('div');
+    s.innerHTML = `<h2>Grupo ${k + 1} · ${g.h} · ${g.f.length} foto${g.f.length > 1 ? 's' : ''}</h2>`;
+    caixa.className = 'g';
+    for (const f of g.f) {
+      const fig = document.createElement('figure');
+      fig.dataset.i = f.i; fig.dataset.n = f.n;
+      if (f.m) { fig.dataset.m = f.m[0]; fig.dataset.porque = f.m[1]; conta[f.m[0]]++; } fig.tabIndex = 0;
+      if (f.s) { fig.className = 's'; escolhidas++; }
+      total++;
+      fig.innerHTML = `<img alt="Foto ${f.n}"><figcaption>${f.n}${f.m ? ' · ' + f.m[1] : ''}</figcaption>`;
+      fig.onclick = () => ver(fig);
+      fig.onkeydown = e => { if (e.key === 'Enter') ver(fig); };
+      caixa.appendChild(fig); olho.observe(fig);
+    }
+    s.appendChild(caixa); main.appendChild(s);
+  });
+  $('[data-f=todas]').textContent = `Todas (${total})`;
+  $('[data-f=s]').textContent = `Escolhidas (${escolhidas})`;
+  $('[data-f=r]').textContent = `Repetidas (${conta.r})`;
+  $('[data-f=m]').textContent = `Más (${conta.m})`;
+  $('#entrada').hidden = true; $('#galeria').hidden = false;
+}
+
+for (const b of document.querySelectorAll('[data-f]')) b.onclick = () => {
+  document.querySelectorAll('[data-f]').forEach(x => x.classList.toggle('on', x === b));
+  const f = b.dataset.f;
+  for (const fig of document.querySelectorAll('figure')) fig.hidden = f !== 'todas' && (f === 's' ? !fig.classList.contains('s') : fig.dataset.m !== f);
+  for (const s of document.querySelectorAll('section')) s.hidden = !s.querySelector('figure:not([hidden])');
+  scrollTo(0, 0);
+};
+
+// foto grande
+let atual, url;
+async function ver(fig) {
+  atual = fig;
+  if ($('#ver').hidden) history.pushState({ ver: 1 }, '');
+  $('#ver').hidden = false; document.body.style.overflow = 'hidden';
+  $('#info').textContent = `Foto ${fig.dataset.n}${fig.classList.contains('s') ? ' · escolhida ✓' : ' · ' + fig.dataset.porque}`;
+  const img = $('#ver img');
+  img.src = fig.querySelector('img').src;          // miniatura enquanto a grande chega
+  try {
+    const u = await imagem('f/' + fig.dataset.i);
+    if (atual !== fig) return URL.revokeObjectURL(u);
+    if (url) URL.revokeObjectURL(url);
+    img.src = url = u;
+  } catch { $('#info').textContent = 'Sem ligação. Tenta outra vez.'; }
+}
+function passo(d) {
+  const figs = [...document.querySelectorAll('figure:not([hidden])')];
+  const f = figs[figs.indexOf(atual) + d];
+  if (f) ver(f);
+}
+function fechou() { $('#ver').hidden = true; document.body.style.overflow = ''; atual?.scrollIntoView({ block: 'nearest' }); }
+$('#fechar').onclick = () => history.back();
+addEventListener('popstate', fechou);
+$('#ant').onclick = () => passo(-1);
+$('#seg').onclick = () => passo(1);
+addEventListener('keydown', e => {
+  if ($('#ver').hidden) return;
+  if (e.key === 'ArrowLeft') passo(-1);
+  if (e.key === 'ArrowRight') passo(1);
+  if (e.key === 'Escape') history.back();
+});
+let x0;
+$('#ver img').addEventListener('touchstart', e => x0 = e.touches.length === 1 ? e.touches[0].clientX : null, { passive: true });
+$('#ver img').addEventListener('touchend', e => {
+  if (x0 === null || (window.visualViewport?.scale || 1) > 1.05) return;
+  const d = e.changedTouches[0].clientX - x0;
+  if (Math.abs(d) > 50) passo(d < 0 ? 1 : -1);
+});
+
+async function entrar(codigo) {
+  $('#erro').textContent = 'A abrir…';
+  try { await abrir(codigo); $('#erro').textContent = ''; }
+  catch (x) { $('#erro').textContent = x.message === 'codigo' ? 'Código errado.' : 'Não abriu. Verifica a ligação e tenta outra vez.'; }
+}
+$('#entrada').onsubmit = e => { e.preventDefault(); entrar($('#codigo').value); };
+
+// o código vem dentro do link (#k=...): o que está depois do # não é enviado ao servidor
+const noLink = new URLSearchParams(location.hash.slice(1)).get('k');
+if (noLink) entrar(noLink);
+addEventListener('hashchange', () => location.reload());
+</script>
+</body>
+</html>
