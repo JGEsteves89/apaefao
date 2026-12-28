@@ -33,7 +33,9 @@ function desenharAgenda(el, lista) {
   const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
   const limite = Number(el.dataset.limite) || 0;
   let destaque = false, mostrados = 0;
-  el.innerHTML = lista.map(e => {
+  // por data, seja qual for a ordem das linhas na Sheet
+  const porData = [...lista].sort((a, b) => String(a.fim || "9999").localeCompare(String(b.fim || "9999")));
+  el.innerHTML = porData.map(e => {
     const passou = new Date(e.fim + "T23:59:59") < hoje;
     if (limite && (passou || mostrados >= limite)) return "";
     mostrados++;
